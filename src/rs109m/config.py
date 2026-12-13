@@ -98,8 +98,11 @@ class RS109Config:
 
     @name.setter
     def name(self, name: str) -> None:
-        safe = name.encode("ascii", "ignore").decode().upper().ljust(NAME_LENGTH, " ")
-        self._data[NAME_SLICE] = safe.encode("ascii")
+        safe = name.encode("ascii", "ignore").decode().upper()
+        if len(safe) > NAME_LENGTH:
+            msg = f"name must be at most {NAME_LENGTH} characters"
+            raise ValueError(msg)
+        self._data[NAME_SLICE] = safe.ljust(NAME_LENGTH, " ").encode("ascii")
 
     @property
     def serial_number(self) -> int:

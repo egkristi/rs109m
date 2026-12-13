@@ -261,3 +261,19 @@ def test_too_long_callsign_is_rejected() -> None:
     with pytest.raises(ValueError, match="at most 7 characters"):
         config.callsign = "LA1234BC"
     assert bytes(config) == before
+
+
+def test_twenty_character_name_fills_the_field(logged_config: bytes) -> None:
+    config = RS109Config(logged_config)
+    before = snapshot(config)
+    config.name = "A" * 20
+    assert len(bytes(config)) == len(bytes(RS109Config(logged_config)))
+    assert snapshot(config) == {**before, "name": "A" * 20}
+
+
+def test_too_long_name_is_rejected() -> None:
+    config = RS109Config()
+    before = bytes(config)
+    with pytest.raises(ValueError, match="at most 20 characters"):
+        config.name = "a name that is far longer than twenty"
+    assert bytes(config) == before
