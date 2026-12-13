@@ -252,7 +252,7 @@ if __name__ == "__main__":
     try:
         import serial
     except ModuleNotFoundError:
-        print("pyserial is required: pip install pyserial (or better use your package manager for this!)")
+        print("pyserial is required: run with 'uv run rs109m.py' (or install pyserial via your package manager or pip)")
         exit(1)
     import re
 
