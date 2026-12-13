@@ -162,8 +162,9 @@ class RS109_config:
     def set_unitmodel(self, unitmodel):
         unitmodel = int(unitmodel)
         if unitmodel < 0 or unitmodel > 15:
-            raise ValueError("UnitModel must be 0 < unitmodel <= 15")
-        self._config[27] = (self._config[27] & 0xf0) | ((int(unitmodel) & 0x0f) << 4)
+            raise ValueError("UnitModel must be 0 <= unitmodel <= 15")
+        # upper nibble is unit model, lower nibble holds sernum bits 16..19
+        self._config[27] = (self._config[27] & 0x0f) | ((unitmodel & 0x0f) << 4)
 
     unitmodel = property(get_unitmodel, set_unitmodel)
 
@@ -200,12 +201,13 @@ class RS109_config:
         return (self._config[39] >> 5) | ((self.config[38] & ((1<<6) -1)) << 3)
 
     def set_refa(self, a):
-        if int(a) > (1<<9):
+        if int(a) > (1<<9) -1:
             raise ValueError("Reference a must be <= 511")
         if int(a) < 0:
             raise ValueError("Reference a must be >= 0")
         self._config[39] = (self._config[39] & ((1<<5) -1)) | (((int(a) & ((1<<6) -1)) << 5) & 0xff)
-        self._config[38] = (self._config[38] & ~((1<<4) -1)) | ((int(a) & ((1<<9) -1)) >> 3)
+        # upper 6 bits of a go into the low 6 bits of byte 38
+        self._config[38] = (self._config[38] & ~((1<<6) -1)) | ((int(a) & ((1<<9) -1)) >> 3)
 
     refa = property(get_refa, set_refa)
 
@@ -213,7 +215,7 @@ class RS109_config:
         return (self._config[40] >> 4) | ((self._config[39] & ((1<<5) -1)) << 4)
 
     def set_refb(self, b):
-        if int(b) > (1<<9):
+        if int(b) > (1<<9) -1:
             raise ValueError("Reference b must be <= 511")
         if int(b) < 0:
             raise ValueError("Reference b must be >= 0")
@@ -226,7 +228,7 @@ class RS109_config:
         return (self._config[41] >> 6) | ((self._config[40] & ((1<<4) -1)) << 2)
 
     def set_refc(self, c):
-        if int(c) > (1<<6):
+        if int(c) > (1<<6) -1:
             raise ValueError("Reference c must be <= 63")
         if int(c) < 0:
             raise ValueError("Reference c must be >= 0")
@@ -239,7 +241,7 @@ class RS109_config:
         return self._config[41] & ((1<<6) -1)
 
     def set_refd(self, d):
-        if int(d) > (1<<6):
+        if int(d) > (1<<6) -1:
             raise ValueError("Reference d must be <= 63")
         if int(d) < 0:
             raise ValueError("Reference d must be >= 0")
@@ -252,7 +254,7 @@ if __name__ == "__main__":
     try:
         import serial
     except ModuleNotFoundError:
-        print("pyserial is required: pip install pyserial (or better use your package manager for this!)")
+        print("pyserial is required: run with 'uv run rs109m.py' (or install pyserial via your package manager or pip)")
         exit(1)
     import re
 

@@ -18,8 +18,23 @@ See [FCC statement](http://web.archive.org/web/20210806152632/https://docs.fcc.g
 
 ## rs109m.py
 
-[rs109m.py](rs109m.py) is a configuration tool written in Python 3.
+[rs109m.py](rs109m.py) is a configuration tool written in Python 3 (3.8 or newer). Its only dependency is [pyserial](https://pypi.org/project/pyserial/).
 
+### Setup with uv
+
+The project is set up for [uv](https://docs.astral.sh/uv/), which creates the virtual environment and installs the pinned dependencies from `uv.lock` for you:
+
+```
+uv sync                                  # create .venv and install dependencies
+uv run rs109m.py -d /dev/ttyUSB0         # read config from the buoy
+uv run rs109m.py --help
+```
+
+`uv run` syncs the environment automatically, so `uv sync` is optional. To update the pinned versions, run `uv lock --upgrade`.
+
+Without uv, install pyserial yourself (`pip install pyserial`, or your distribution's package, e.g. `python3-serial`) and run `./rs109m.py`.
+
+### Usage
 
 ```
 usage: rs109m.py [-h] [-d DEVICE] [-m MMSI] [-n NAME] [-i INTERVAL] [-t TYPE]
