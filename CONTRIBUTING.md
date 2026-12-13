@@ -23,6 +23,7 @@ uv sync
 | `src/rs109m/cli.py` | The `rs109m` command |
 | `tests/` | pytest suite; `tests/fakes.py` has an in-memory buoy |
 | `logs/` | Serial captures from the manufacturer's software (reference data, never edited) |
+| `docs/` | The user's manual transcription and audit reports |
 
 ## Checks
 
