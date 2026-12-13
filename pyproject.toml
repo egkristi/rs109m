@@ -3,8 +3,8 @@ name = "rs109m"
 version = "0.1.0"
 description = "Configuration tool for the RS-109M Net Locator AIS buoy"
 readme = "README.md"
-# bytes.hex(sep) used in rs109m.py needs Python 3.8+
-requires-python = ">=3.8"
+# Oldest CPython release that still gets security fixes (3.10 went EOL in October 2026)
+requires-python = ">=3.11"
 dependencies = [
     "pyserial>=3.5",
 ]

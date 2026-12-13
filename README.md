@@ -18,7 +18,7 @@ See [FCC statement](http://web.archive.org/web/20210806152632/https://docs.fcc.g
 
 ## rs109m.py
 
-[rs109m.py](rs109m.py) is a configuration tool written in Python 3 (3.8 or newer). Its only dependency is [pyserial](https://pypi.org/project/pyserial/).
+[rs109m.py](rs109m.py) is a configuration tool written in Python 3 (3.11 or newer). Its only dependency is [pyserial](https://pypi.org/project/pyserial/).
 
 ### Setup with uv
 

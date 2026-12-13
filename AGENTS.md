@@ -28,7 +28,7 @@ The only runtime dependency is `pyserial`. Don't add others unless the user asks
 
 ## Code conventions
 
-- Stay compatible with Python 3.8 (`requires-python = ">=3.8"`). No newer syntax or APIs such as `match`, `X | Y` type unions, `list[int]` annotations or `str.removeprefix`.
+- Stay compatible with Python 3.11 (`requires-python = ">=3.11"`), the oldest CPython release still receiving security fixes.
 - Keep it one directly runnable script: both `./rs109m.py` and `uv run rs109m.py` must work.
 - `serial` is imported inside the `__main__` block on purpose, so `RS109_config` can be imported and tested without pyserial or hardware. Keep it there.
 - Indent with 4 spaces. Don't add tabs.
