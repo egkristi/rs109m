@@ -4,11 +4,11 @@ Instructions for AI coding agents working in this repository.
 
 ## Project
 
-`rs109m.py` is a single-file Python CLI that reads and writes the configuration of the RS-109M "Net Locator" AIS buoy over a USB serial adapter. Everything else in the repo is reverse-engineering material.
+The `rs109m` package (in `src/rs109m/`) is a Python CLI that reads and writes the configuration of the RS-109M "Net Locator" AIS buoy over a USB serial adapter. Everything else in the repo is reverse-engineering material.
 
 | Path | Contents |
 |---|---|
-| `rs109m.py` | The tool: 6-bit packing helpers (`toxbit`/`fromxbit`), the `RS109_config` class, and the CLI in the `__main__` block |
+| `src/rs109m/` | The tool: `sixbit.py` (six-bit character packing), `config.py` (`RS109Config`, the config memory model), `device.py` (serial protocol), `cli.py` (command line) |
 | `README.md` | User documentation, hardware notes, protocol notes and the `--help` output |
 | `default-config.txt` | Default 64-byte config |
 | `logs/` | Raw serial captures from the manufacturer's Windows software. Source data: do not edit |
@@ -19,7 +19,7 @@ Instructions for AI coding agents working in this repository.
 Dependencies are managed with [uv](https://docs.astral.sh/uv/). Never `pip install` into the system Python.
 
 - `uv sync`: create `.venv` and install the versions pinned in `uv.lock`
-- `uv run rs109m.py --help`: run the tool
+- `uv run rs109m --help`: run the tool
 - `uv run python -c '...'`: run ad-hoc checks in the project environment
 - `uv add <pkg>` / `uv remove <pkg>`: change dependencies (updates `pyproject.toml` and `uv.lock`)
 - `uv lock --upgrade`: refresh the pinned versions
@@ -29,8 +29,7 @@ The only runtime dependency is `pyserial`. Don't add others unless the user asks
 ## Code conventions
 
 - Stay compatible with Python 3.11 (`requires-python = ">=3.11"`), the oldest CPython release still receiving security fixes.
-- Keep it one directly runnable script: both `./rs109m.py` and `uv run rs109m.py` must work.
-- `serial` is imported inside the `__main__` block on purpose, so `RS109_config` can be imported and tested without pyserial or hardware. Keep it there.
+- Keep the layers apart: `config.py` and `sixbit.py` must not do I/O; only `device.py` talks to the serial port; only `cli.py` prints.
 - Indent with 4 spaces. Don't add tabs.
 - Each config field is a getter/setter pair exposed as a `property`. A setter must change only its own bits and leave neighbouring fields untouched. Validate ranges against the field's real bit width (a 9-bit field allows 0 to 511).
 - The CLI flags are a user interface: don't rename or remove them. When you add or change one, update the `--help` block in `README.md`.
@@ -70,14 +69,13 @@ Some buoys report battery level (%) in the serial number and battery voltage (1/
 
 There is no automated test suite, and there is no hardware in an agent's environment.
 
-- Test config handling by round-tripping values through `RS109_config` without a device. Check that setting one field leaves every other field unchanged, and test both range limits. For example:
+- Test config handling by round-tripping values through `RS109Config` without a device. Check that setting one field leaves every other field unchanged, and test both range limits. For example:
 
   ```bash
-  uv run python -c 'from rs109m import RS109_config as C; c = C(bytearray(C.default_config)); c.sernum = 0xABCDE; c.unitmodel = 4; assert (c.unitmodel, c.sernum) == (4, 0xABCDE)'
+  uv run python -c 'from rs109m import RS109Config; c = RS109Config(); c.serial_number = 0xABCDE; c.unit_model = 4; assert (c.unit_model, c.serial_number) == (4, 0xABCDE)'
   ```
 
-- Pass a copy of the default config, as above. `RS109_config()` with no argument uses the class-level `default_config` bytearray itself, so its setters would modify it.
-- Running `uv run rs109m.py <options>` without `-d` applies the options to the built-in default config and prints the result. It is a safe end-to-end check of the CLI.
+- Running `uv run rs109m <options>` without `-d` applies the options to the built-in default config and prints the result. It is a safe end-to-end check of the CLI.
 
 ## Hardware safety
 
