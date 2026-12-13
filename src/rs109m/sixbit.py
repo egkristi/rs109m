@@ -38,6 +38,10 @@ def decode(data: bytes | bytearray) -> str:
         value = data[pos] >> shift
         if shift + BITS > 8:
             value |= data[pos + 1] << (8 - shift)
-        value &= _MASK
-        chars.append(chr(value + 0x40 if value < 0x20 else value))
+        chars.append(to_char(value & _MASK))
     return "".join(chars)
+
+
+def to_char(value: int) -> str:
+    """Return the AIS character for the six-bit ``value``."""
+    return chr(value + 0x40 if value < 0x20 else value)

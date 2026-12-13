@@ -108,9 +108,7 @@ def test_decodes_logged_vendor_ids(vendor_id: str, raw: str) -> None:
     assert RS109Config(data).vendor_id == vendor_id
 
 
-@pytest.mark.parametrize(
-    ("vendor_id", "raw"), [(k, v) for k, v in VENDOR_ID_CAPTURES.items() if len(k) == 3]
-)
+@pytest.mark.parametrize(("vendor_id", "raw"), VENDOR_ID_CAPTURES.items())
 def test_encodes_logged_vendor_ids(vendor_id: str, raw: str) -> None:
     config = RS109Config(bytes(31))
     config.vendor_id = vendor_id
@@ -223,3 +221,18 @@ def test_bytes_and_repr() -> None:
 def test_setting_vendor_id_prints_nothing(capsys: pytest.CaptureFixture[str]) -> None:
     RS109Config().vendor_id = "ABC"
     assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize("vendor_id", ["A1B", "123", "9Z", "Z 9"])
+def test_vendor_ids_with_digits_and_spaces_round_trip(vendor_id: str) -> None:
+    config = RS109Config()
+    config.vendor_id = vendor_id
+    assert config.vendor_id == vendor_id
+
+
+def test_vendor_id_setter_keeps_unrelated_bits_of_byte_30() -> None:
+    data = bytearray(DEFAULT_CONFIG)
+    data[30] = 0xFC
+    config = RS109Config(data)
+    config.vendor_id = "ZZZ"
+    assert config.to_bytes()[30] == 0xFD

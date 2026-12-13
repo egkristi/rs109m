@@ -130,27 +130,28 @@ class RS109Config:
 
     @property
     def vendor_id(self) -> str:
-        """Three-character vendor ID.
+        """Vendor ID of up to three six-bit characters.
 
         Character 0 is in byte 29 bits 4-7 and byte 30 bits 0-1, character 1
         in byte 28 bits 6-7 and byte 29 bits 0-3, character 2 in byte 28
-        bits 0-5.
+        bits 0-5. Shorter IDs are padded with spaces, as the manufacturer's
+        software does.
         """
         b28, b29, b30 = self._data[28:31]
-        chars = [
-            (b29 >> 4) | ((b30 & 0x03) << 4) | 0x40,
-            (b28 >> 6) | ((b29 & 0x07) << 2) | 0x40,
-            (b28 & 0x3F) | 0x40,
+        values = [
+            (b29 >> 4) | ((b30 & 0x03) << 4),
+            (b28 >> 6) | ((b29 & 0x0F) << 2),
+            b28 & 0x3F,
         ]
-        return "".join(c for c in bytes(chars).decode() if c.isalnum())
+        return "".join(sixbit.to_char(value) for value in values).rstrip(" @")
 
     @vendor_id.setter
     def vendor_id(self, vendor_id: str) -> None:
-        safe = vendor_id.encode("ascii", "ignore").decode().upper().ljust(3, "\x00")[:3]
-        chars = safe.encode("ascii")
-        self._data[28] = (chars[2] & 0x3F) | ((chars[1] << 6) & 0xFF)
-        self._data[29] = ((chars[1] >> 2) & 0x0F) | ((chars[0] << 4) & 0xFF)
-        self._data[30] = (self._data[30] & ~0x0F) | ((chars[0] & 0x3F) >> 4)
+        safe = vendor_id.encode("ascii", "ignore").decode().upper().ljust(3, " ")[:3]
+        first, second, third = (ord(char) & 0x3F for char in safe)
+        self._data[28] = third | ((second << 6) & 0xFF)
+        self._data[29] = (second >> 2) | ((first << 4) & 0xFF)
+        self._data[30] = (self._data[30] & ~0x03) | (first >> 4)
 
     @property
     def ship_type(self) -> int:
