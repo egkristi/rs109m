@@ -41,6 +41,8 @@ NAME_LENGTH = 20
 CALLSIGN_SLICE = slice(32, 38)
 CALLSIGN_LENGTH = 7
 
+MAX_MMSI = 999_999_999
+MAX_SHIP_TYPE = 255
 MAX_SERIAL_NUMBER = (1 << 20) - 1
 MAX_UNIT_MODEL = 15
 MAX_REF_AB = (1 << 9) - 1
@@ -87,7 +89,7 @@ class RS109Config:
 
     @mmsi.setter
     def mmsi(self, mmsi: int) -> None:
-        mmsi = int(mmsi)
+        mmsi = _check_range("MMSI", mmsi, MAX_MMSI)
         for index in range(4):
             self._data[1 + index] = (mmsi >> (8 * index)) & 0xFF
 
@@ -111,10 +113,7 @@ class RS109Config:
 
     @serial_number.setter
     def serial_number(self, serial_number: int) -> None:
-        serial_number = int(serial_number)
-        if not 0 <= serial_number <= MAX_SERIAL_NUMBER:
-            msg = f"serial number must be 0 to {MAX_SERIAL_NUMBER}"
-            raise ValueError(msg)
+        serial_number = _check_range("serial number", serial_number, MAX_SERIAL_NUMBER)
         self._data[25] = serial_number & 0xFF
         self._data[26] = (serial_number >> 8) & 0xFF
         self._data[27] = (self._data[27] & 0xF0) | ((serial_number >> 16) & 0x0F)
@@ -126,10 +125,7 @@ class RS109Config:
 
     @unit_model.setter
     def unit_model(self, unit_model: int) -> None:
-        unit_model = int(unit_model)
-        if not 0 <= unit_model <= MAX_UNIT_MODEL:
-            msg = f"unit model must be 0 to {MAX_UNIT_MODEL}"
-            raise ValueError(msg)
+        unit_model = _check_range("unit model", unit_model, MAX_UNIT_MODEL)
         self._data[27] = (self._data[27] & 0x0F) | (unit_model << 4)
 
     @property
@@ -164,7 +160,7 @@ class RS109Config:
 
     @ship_type.setter
     def ship_type(self, ship_type: int) -> None:
-        self._data[31] = int(ship_type) & 0xFF
+        self._data[31] = _check_range("ship type", ship_type, MAX_SHIP_TYPE)
 
     @property
     def callsign(self) -> str:
@@ -234,11 +230,9 @@ class RS109Config:
 
 
 def _check_range(field: str, value: int, maximum: int) -> int:
+    """Return ``value`` as an int, or raise ValueError if it is outside 0 to ``maximum``."""
     value = int(value)
-    if value > maximum:
-        msg = f"{field} must be <= {maximum}"
-        raise ValueError(msg)
-    if value < 0:
-        msg = f"{field} must be >= 0"
+    if not 0 <= value <= maximum:
+        msg = f"{field} must be between 0 and {maximum}, not {value}"
         raise ValueError(msg)
     return value

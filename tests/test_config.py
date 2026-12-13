@@ -142,6 +142,10 @@ def test_packed_reference_fields_are_independent(first: str, second: str) -> Non
 @pytest.mark.parametrize(
     ("field", "value"),
     [
+        ("mmsi", 1_000_000_000),
+        ("mmsi", -1),
+        ("ship_type", 256),
+        ("ship_type", -1),
         ("unit_model", 16),
         ("unit_model", -1),
         ("serial_number", 1 << 20),
@@ -159,7 +163,7 @@ def test_packed_reference_fields_are_independent(first: str, second: str) -> Non
 def test_out_of_range_values_are_rejected(field: str, value: int) -> None:
     config = RS109Config()
     before = config.to_bytes()
-    with pytest.raises(ValueError, match="must be"):
+    with pytest.raises(ValueError, match=f"must be between 0 and .*, not {value}"):
         setattr(config, field, value)
     assert config.to_bytes() == before
 
