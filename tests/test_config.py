@@ -4,6 +4,7 @@ import itertools
 
 import pytest
 
+from rs109m import sixbit
 from rs109m.config import CONFIG_SIZE, DEFAULT_CONFIG, RS109Config
 
 NUMERIC_FIELDS = {
@@ -236,3 +237,27 @@ def test_vendor_id_setter_keeps_unrelated_bits_of_byte_30() -> None:
     config = RS109Config(data)
     config.vendor_id = "ZZZ"
     assert config.to_bytes()[30] == 0xFD
+
+
+@pytest.mark.parametrize("callsign", ["A", "LA12", "LA123", "LA1234", "LA1234B"])
+def test_callsign_keeps_the_config_layout(callsign: str, logged_config: bytes) -> None:
+    config = RS109Config(logged_config)
+    before = snapshot(config)
+    config.callsign = callsign
+    assert len(bytes(config)) == len(bytes(RS109Config(logged_config)))
+    assert snapshot(config) == {**before, "callsign": callsign}
+
+
+def test_short_callsign_is_padded_at_the_end() -> None:
+    config = RS109Config()
+    config.callsign = "LA123"
+    # Stored last character first, so the padding comes first in memory.
+    assert config.to_bytes()[32:38] == bytes(sixbit.encode("  321AL"))
+
+
+def test_too_long_callsign_is_rejected() -> None:
+    config = RS109Config()
+    before = bytes(config)
+    with pytest.raises(ValueError, match="at most 7 characters"):
+        config.callsign = "LA1234BC"
+    assert bytes(config) == before

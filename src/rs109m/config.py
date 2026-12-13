@@ -39,6 +39,7 @@ INTERVAL_STEP = 30
 NAME_SLICE = slice(5, 25)
 NAME_LENGTH = 20
 CALLSIGN_SLICE = slice(32, 38)
+CALLSIGN_LENGTH = 7
 
 MAX_SERIAL_NUMBER = (1 << 20) - 1
 MAX_UNIT_MODEL = 15
@@ -170,9 +171,18 @@ class RS109Config:
 
     @callsign.setter
     def callsign(self, callsign: str) -> None:
-        safe = "".join(c for c in callsign if c.isalnum())
+        """Set the call sign; an empty string marks it as not set.
+
+        The field holds seven characters, last character first. Shorter call
+        signs are padded with spaces at the end, so each character keeps its
+        position and the field keeps its size.
+        """
+        safe = "".join(c for c in callsign.upper() if c.isascii() and c.isalnum())
+        if len(safe) > CALLSIGN_LENGTH:
+            msg = f"call sign must be at most {CALLSIGN_LENGTH} characters"
+            raise ValueError(msg)
         if safe:
-            self._data[CALLSIGN_SLICE] = sixbit.encode(safe[::-1])
+            self._data[CALLSIGN_SLICE] = sixbit.encode(safe.ljust(CALLSIGN_LENGTH)[::-1])
         else:
             self._data[CALLSIGN_SLICE] = b"\xff" * 6
 
