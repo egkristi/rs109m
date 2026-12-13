@@ -110,7 +110,7 @@ NOTE: The net locator should be as vertical as possible, perpendicular to the se
 
 ## Remarks (not part of the manual)
 
-- The settable interval of 0.5–10 minutes matches the 30–600 s range of `rs109m.py -i`.
+- The settable interval of 0.5–10 minutes matches the 30–600 s range of `rs109m -i`.
 - 161.975 MHz and 162.025 MHz are the two AIS channels, AIS 1 and AIS 2.
 - "Battery power information" is sent in an AIS data field, see [Configuration protocol](../README.md#configuration-protocol).
 - See [Attention](../README.md#attention) in the main README about whether the device can be operated legally.
