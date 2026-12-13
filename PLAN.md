@@ -1,94 +1,111 @@
-# RS-109M audit follow-up
+# RS-109M follow-up plan
 
-Open work from the review of `8c99a9a`. The [earlier audit](docs/audit-2026-12-13.md)
-records fixes already made; those are not backlog items. The numeric field layouts
-matched the captures. Prioritize actions that can report the wrong outcome or leave
-an operator without a usable backup.
+Open work after the [audit of 13 December 2026](docs/audit-2026-12-13.md) and the first read of a real buoy ([device note](docs/ANALYSIS-20261213-143851.md)). Fixes already made are in the audit, not here.
 
-## First: protect backups and make CLI outcomes trustworthy
+Each item below was checked against the code on 13 December 2026; **Evidence** shows how. Priorities:
 
-- [ ] **Keep the device identity out of tracked examples.** The [device note](docs/ANALYSIS-20261213-143851.md)
-  explains why backups are private but includes the same identity in its raw hex,
-  decoded fields, prose and restore example. Remove or consistently anonymize all
-  representations; label any replacement as illustrative. Preserve the non-identifying
-  observations. Earlier Git copies are a separate owner decision, not part of this edit.
-- [ ] **Back up the same extent that will be written.** Update the [README](README.md),
-  [configuration guide](docs/configuration.md) and [agent instructions](AGENTS.md)
-  together. Show how to save a successful 64-byte or 255-byte read under the ignored
-  backup directory. Explain that the CLI prints a decoded listing and hex, not a
-  directly importable image. Document how to check the byte count and how a raw
-  image differs from the listing. Make clear that `-R -W` starts from factory
-  defaults, and that a 64-byte backup cannot recover the extra 191 bytes of an
-  extended write.
-- [ ] **Reject CLI combinations that silently skip an operation.** In the
-  [CLI](src/rs109m/cli.py), require a device for password changes, reject set and
-  clear together, and reject a password action combined with a configuration write
-  or settings that would be ignored. Keep offline configuration previews working.
-  [CLI tests](tests/test_cli.py) should assert status 2, an actionable stderr message,
-  empty stdout and no port access for each conflict.
+- **P1:** can mislead the operator, or loses data, in normal use.
+- **P2:** wrong results for unusual input or library users.
+- **P3:** documentation.
 
-## Serial protocol and public API
+For every code change, follow the [definition of done](AGENTS.md#definition-of-done): a regression test shown to fail on the old code, the four checks, and CHANGELOG and README updates where behaviour changes.
 
-- [ ] **Report uncertain password changes accurately.** In the [device layer](src/rs109m/device.py),
-  distinguish a rejection from a missing reply. If a request may have been applied,
-  a later failed retry using the old password does not establish refusal. Extend the
-  [fake buoy](tests/fakes.py) or a focused test double to apply a change and drop its
-  acknowledgement. Cover both set and clear; neither may report a known outcome when
-  the evidence is inconclusive.
-- [ ] **Retry incomplete reads.** Accept a read only when both header and payload
-  are complete within an attempt. In the [protocol tests](tests/test_device.py),
-  cover a truncated first response followed by success and a permanently short
-  response that exhausts the retry limit. Do not generalize read retries to writes.
-- [ ] **Handle partial writes and port setup failures.** Define what a complete
-  transport write returns. Do not treat a short count or an unknown count as proof
-  that a whole frame was sent, or blindly replay a partially sent mutation. Keep
-  post-open configuration, including RTS and final timeout setup, inside the cleanup
-  and error-translation path. Test a short write and a post-open OS error; the latter
-  should close the port and produce the normal device-error diagnostic, not a traceback.
-- [ ] **Validate library passwords before I/O.** Match the CLI's ASCII digit and
-  length rules, including rejecting an empty new password. Preserve documented
-  defaults and right-padding for valid short values. Test that invalid values send
-  nothing rather than being truncated or transformed into a different password.
+## P1: operator safety
 
-## Configuration data integrity
+### 1. Reject option combinations that silently skip work
 
-- [ ] **Reject impossible image lengths.** In the [configuration model](src/rs109m/config.py),
-  retain the documented short-input overlay but reject input longer than 255 bytes
-  and export lengths outside 0–255. Exercise the exact boundaries and the negative
-  length case in the [model tests](tests/test_config.py).
-- [ ] **Decode text without inventing or hiding data.** Strip only trailing name
-  padding, preserve leading spaces, and escape embedded control bytes in CLI output
-  without changing the raw image. Decode exactly seven call-sign groups (42 bits);
-  unused high bits must not produce an eighth character. Cover the empty sentinel,
-  nonzero spare bits, and a name containing an interior newline.
+`_run()` in [cli.py](src/rs109m/cli.py) returns early or ignores options:
 
-## Correct the evidence record
+- `--setpass` or `--clearpass` without `-d` prints the default config and exits 0. No password is changed, and nothing says so.
+- `--setpass`/`--clearpass` with `-W` (or with field options) changes the password and returns before writing. The write is silently skipped.
+- `--setpass` together with `--clearpass` does only the clear.
 
-- [ ] In the [configuration guide](docs/configuration.md) and [radio analysis](docs/radio-and-ais.md),
-  correct the extended offsets to 64–254 inclusive. Distinguish storage width from
-  on-air width (MMSI and name), and the reporting interval from Message 24 fields.
-- [ ] In the [variant comparison](docs/models-and-variants.md), distinguish the
-  supported interval from the byte's representational capacity. In the
-  [power budget](docs/hardware.md), do not infer that GNSS sleep is mandatory from
-  an upper bound on current consumption; update the [summary](docs/README.md) and
-  [open questions](docs/open-questions.md) accordingly.
-- [ ] Reconcile the [device note](docs/ANALYSIS-20261213-143851.md) with the
-  [open questions](docs/open-questions.md): a 255-byte read succeeded on one unit;
-  extended writes and persistence were not tested. Reference A changed between
-  reads; voltage scaling, actual transmitted values, channel use, power and short
-  call-sign behavior were not measured in that session.
+**Evidence:** `rs109m --setpass 1234` and `rs109m --clearpass` both exit 0 with no device.
 
-## Decisions and hardware-dependent verification
+**Fix:** in `main()`, before the port is opened, reject each combination with `parser.error` (exit 2). Offline previews (field options without `-d`) keep working. Tests check exit 2, the stderr message, empty stdout and that the port is never opened (`connect.port_name is None`).
 
-- [ ] Before implementing automatic write verification, establish whether the
-  device supports a same-session read after a write. Account for confirmed live
-  bits without masking neighboring settings. Keep this separate from offline
-  regression work; a fake-device test cannot establish persistence or RF behavior.
-- [ ] Leave licensing and redistribution to the copyright holders, as noted in the
-  [earlier audit](docs/audit-2026-12-13.md#open-items). Do not add licence metadata
-  as a technical fix.
+### 2. Save and restore raw configuration images from the CLI
 
-For each implementation fix, follow the [repository definition of done](AGENTS.md#definition-of-done):
-demonstrate the regression against the previous code, run the four checks, and update
-user-facing documentation and the changelog where behavior changes. Keep original
-captures unmodified.
+A usable backup today needs a script: the CLI prints a decoded listing and a hex array, and cannot write a raw image back. `backups/restore_backup.py` (local, not in git) does both, but it has only been tested against `FakeBuoy`.
+
+**Proposal (needs the owner's OK, since it adds CLI options):**
+
+- `--save FILE`: write exactly the bytes read (64, or 255 with `-E`) to `FILE`, refusing to overwrite an existing file.
+- `--load FILE`: use a raw image as the starting config instead of reading the device. Writing it still needs `-W` and `-d`. Reject files that are not 64 or 255 bytes, and a 64-byte file with `-E`.
+- After `-W`, read the config back and compare, ignoring reference A, which the buoy overwrites with its battery voltage (bytes 38–39; see the device note). Only once item 9 confirms that a read after a write works.
+
+Document in README and [configuration.md](docs/configuration.md) that `-R -W` starts from the built-in defaults, not from the device, and that a 64-byte backup cannot restore bytes 64–254 after an extended (`-E`) write.
+
+### 3. Decode the call sign without inventing or hiding characters
+
+The getter decodes all 48 bits of bytes 32–37, which is 8 six-bit groups, and then drops every character that isn't a letter or digit. Bytes 32–37 hold 7 characters (42 bits); the top 6 bits of byte 37 are spare.
+
+- Spare bits that happen to hold a valid character add an eighth character: spare bits `0x31` turn `BO12345` into `1BO12345`.
+- Characters the device may really hold, such as `@` (unused) or punctuation, are hidden instead of shown.
+
+**Fix:** decode exactly 7 groups. Strip only the padding the setter adds (trailing spaces, and the `0xff` "not set" form). Keep the raw image unchanged. Test with the empty form, nonzero spare bits, and every captured call sign.
+
+## P2: robustness
+
+### 4. Validate library input instead of silently adjusting it
+
+AGENTS.md says to reject what doesn't fit instead of silently changing it. Three entry points do change their input:
+
+| Call | Now | Should |
+|---|---|---|
+| `RS109Config(data)` with more than 255 bytes | silently cut to 255 | raise `ValueError` |
+| `RS109Config.to_bytes(-1)` / `to_bytes(300)` | 254 / 255 bytes | raise `ValueError` outside 0–255 |
+| `pad_password("1234567")`, `("12ab")`, `("")` as a new password | `123456`, `12ab00`, `000000` | raise `ValueError` unless 1–6 ASCII digits (0–6 for a current password), as the CLI does |
+
+Test the exact boundaries, and that invalid values send nothing to the device.
+
+### 5. Report an uncertain password change as uncertain
+
+`set_password` and `clear_password` retry up to 3 times. If the first attempt is applied but its acknowledgement is lost, the retries use the old password, fail, and the tool reports "the device refused". In fact the password has already changed.
+
+**Fix:** if an attempt got no reply at all, say the outcome is unknown and how to check, for example by logging in with the new password. Extend `FakeBuoy` to apply a change and drop its ACK, and cover both commands.
+
+### 6. Retry short reads, and keep port setup errors clean
+
+- `read_config` accepts a reply when the 2-byte header matches, then fails without a retry if the payload is short. Reading is harmless to repeat, so retry the whole command. Don't do this for writes.
+- In `open_port()`, the final `port.timeout = 3` is outside the `try`. If pyserial raises there, the user gets a traceback and the port stays open. Move it inside. Setting RTS can also raise a plain `OSError`, so catch that too.
+- Short writes are not an issue: pyserial's blocking `write()` either sends everything or raises `SerialTimeoutException`, which is already turned into a `DeviceError`. Not needed.
+
+### 7. Show the name exactly
+
+The name getter strips leading spaces as well as the trailing padding, and prints control bytes (such as a newline) raw, which can break the listing. Strip only trailing spaces, and escape control bytes in the output as non-ASCII bytes already are (`\xNN`).
+
+## P3: documentation
+
+### 8. Correct the evidence record
+
+- [configuration.md](docs/configuration.md) gives the extended area as bytes 64–255. A 255-byte read covers 0–254, so it is 64–254.
+- [hardware.md](docs/hardware.md) says the firmware "must" power the GNSS module down between fixes. That is an inference from an estimated power budget, so say "probably", and match [open questions](docs/open-questions.md).
+- Add to open questions what the first hardware session found: the 255-byte read works, reference A is live and read 10.0 V (above a full 2-cell pack, so the scaling or charger state is unknown), and extended writes, persistence and on-air content are still untested.
+
+## Decisions and hardware tests
+
+### 9. Hardware tests before trusting writes
+
+In this order, with RF shielding or a dummy load, and a fresh read-only backup first:
+
+1. A dry run of the restore (`backups/restore_backup.py` without `--write`). Confirms the comparison on real hardware.
+2. One 64-byte write of the unchanged backup, then a read in the same session. Confirms that a write and a read-back work in one session, which item 2's verification needs.
+3. Power-cycle and read again. Confirms the write persists.
+4. With an AIS receiver: what is transmitted for a short (padded) call sign, and as reference A.
+
+Each write needs the owner's explicit go-ahead at the time (AGENTS.md, Hardware safety).
+
+### 10. The buoy's identity in the repository
+
+The device note includes this buoy's MMSI in its hex dump, field table and restore commands. It was pushed after the owner was told it contained the MMSI. Whether to anonymize future notes is the owner's choice. Rewriting git history to remove it is a separate decision.
+
+### 11. Licence
+
+Unchanged: no licence or authorship metadata until the copyright holders decide ([audit O1](docs/audit-2026-12-13.md#open-items)).
+
+## Dropped from the previous version
+
+- *Back up the same extent that will be written*, as documentation only: replaced by item 2, which makes it a tool feature.
+- *Handle partial writes*: pyserial already sends the whole frame or raises (item 6).
+- *Keep the device identity out of tracked examples*, as a to-do: now a decision (item 10), since the owner chose to publish it.
