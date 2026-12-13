@@ -1,0 +1,159 @@
+"""Tests for the command-line interface."""
+
+import runpy
+import sys
+
+import pytest
+
+from rs109m import cli
+from tests.fakes import LOGGED_CONFIG, FakeBuoy
+
+
+@pytest.fixture
+def connect(monkeypatch: pytest.MonkeyPatch, buoy: FakeBuoy) -> FakeBuoy:
+    """Make ``-d`` connect to the fake buoy instead of a serial port."""
+
+    def fake_open_port(device: str) -> FakeBuoy:
+        buoy.port_name = device
+        return buoy
+
+    monkeypatch.setattr(cli, "open_port", fake_open_port)
+    return buoy
+
+
+def run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str]:
+    code = cli.main(list(args))
+    return code, capsys.readouterr().out
+
+
+def test_offline_shows_default_config(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out = run(capsys)
+    assert code == 0
+    assert out.startswith("Operating on default config:\n\n  MMSI: 109040173\n")
+    assert "  Callsign: BO12345\n" in out
+    assert out.rstrip().endswith("0xff ]")
+    assert out.count("0x") == 0x40
+
+
+def test_offline_applies_options(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out = run(
+        capsys, "-m", "257123456", "-n", "net one", "-i", "60", "-t", "37", "-c", "LA1234B",
+        "-u", "4", "-s", "1000", "-A", "300", "-B", "200", "-C", "30", "-D", "20",
+    )  # fmt: skip
+    assert code == 0
+    for line in [
+        "  MMSI: 257123456",
+        "  Name: NET ONE",
+        "  TX interval (s): 60",
+        "  Ship type: 37",
+        "  Callsign: LA1234B",
+        "  UnitModel: 4",
+        "  UnitSerial: 1000 (may be battery level % on some buoys)",
+        "  Reference point A (m): 300 (may be battery voltage 30.0V on some buoys)",
+        "  Reference point B (m): 200",
+        "  Reference point C (m): 30",
+        "  Reference point D (m): 20",
+    ]:
+        assert line + "\n" in out
+
+
+def test_extended_prints_more_bytes(capsys: pytest.CaptureFixture[str]) -> None:
+    _, out = run(capsys, "-E")
+    assert out.splitlines()[-1].count("0x") > 0x40
+
+
+def test_write_needs_a_device(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out = run(capsys, "-W")
+    assert code == 1
+    assert out.endswith("Must supply serial device with -d option.\n")
+
+
+def test_reads_config_from_device(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+    code, out = run(capsys, "-d", "/dev/ttyUSB9")
+    assert code == 0
+    assert connect.port_name == "/dev/ttyUSB9"
+    assert "  Name: BLAH\n" in out
+    assert "  VendorID: BYY\n" in out
+    assert connect.closed
+    assert connect.received == [bytes.fromhex("59014200"), b"\x51\x40"]
+
+
+def test_writes_changes_to_device(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+    code, out = run(capsys, "-d", "/dev/ttyUSB9", "-m", "257123456", "-W")
+    assert code == 0
+    assert out.endswith("Config written successfully!\n")
+    expected = bytearray(LOGGED_CONFIG)
+    expected[1:5] = (257123456).to_bytes(4, "little")
+    assert connect.memory[:0x40] == expected
+
+
+def test_noread_writes_default_config(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+    code, _ = run(capsys, "-d", "/dev/ttyUSB9", "-R", "-W")
+    assert code == 0
+    assert b"\x51" not in b"".join(request[:1] for request in connect.received)
+    assert connect.memory[5:14] == b"109040173"
+
+
+def test_write_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
+    original = connect._respond  # noqa: SLF001
+    monkeypatch.setattr(connect, "_respond", lambda r: b"" if r[0] == 0x55 else original(r))
+    code, out = run(capsys, "-d", "/dev/ttyUSB9", "-W")
+    assert code == 1
+    assert out.endswith("Write failed\n")
+
+
+def test_read_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
+    original = connect._respond  # noqa: SLF001
+    monkeypatch.setattr(connect, "_respond", lambda r: b"" if r[0] == 0x51 else original(r))
+    code, out = run(capsys, "-d", "/dev/ttyUSB9")
+    assert code == 1
+    assert out == "Could not read config from device\n"
+    assert connect.closed
+
+
+def test_login_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+    connect.ignore_commands = 100
+    code, out = run(capsys, "-d", "/dev/ttyUSB9")
+    assert code == 1
+    assert out == "Could not initialize with password.\n"
+
+
+def test_set_password(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+    code, out = run(capsys, "-d", "/dev/ttyUSB9", "--setpass", "123456")
+    assert code == 0
+    assert out == "Password set successfully!\n"
+    assert connect.password == b"123456"
+
+
+def test_clear_password(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+    connect.password = b"123456"
+    code, out = run(capsys, "-d", "/dev/ttyUSB9", "-P", "123456", "--clearpass")
+    assert code == 0
+    assert out == "Password cleared successfully!\n"
+    assert connect.password == b"000000"
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["-P", "12x"], "Password: incorrect format, should match [0-9]{0,6}\n"),
+        (["-P", "1234567"], "Password: incorrect format, should match [0-9]{0,6}\n"),
+        (["--setpass", ""], "New password: incorrect format, should match [0-9]{1,6}\n"),
+        (["--setpass", "1234567"], "New password: incorrect format, should match [0-9]{1,6}\n"),
+    ],
+)
+def test_password_format_is_checked(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy, args: list[str], message: str
+) -> None:
+    code, out = run(capsys, "-d", "/dev/ttyUSB9", *args)
+    assert code == 1
+    assert out == message
+    assert connect.password == b"000000"
+
+
+def test_python_dash_m(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(sys, "argv", ["rs109m", "-m", "42"])
+    with pytest.raises(SystemExit) as exit_info:
+        runpy.run_module("rs109m", run_name="__main__")
+    assert exit_info.value.code == 0
+    assert "  MMSI: 42\n" in capsys.readouterr().out
