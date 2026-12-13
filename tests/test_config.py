@@ -62,9 +62,7 @@ def test_default_config() -> None:
     assert config.callsign == "BO12345"
 
 
-def test_encodes_logged_fields_byte_for_byte(
-    logged_config: bytes, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_encodes_logged_fields_byte_for_byte(logged_config: bytes) -> None:
     config = RS109Config()
     config.interval = 240
     config.mmsi = 109_040_175
@@ -76,7 +74,6 @@ def test_encodes_logged_fields_byte_for_byte(
     config.serial_number = 0
     config.ref_a, config.ref_b, config.ref_c, config.ref_d = 69, 10, 2, 2
     assert config.to_bytes() == logged_config
-    capsys.readouterr()
 
 
 # Vendor IDs set in the manufacturer's software, with the bytes 28-30 it wrote
@@ -114,11 +111,10 @@ def test_decodes_logged_vendor_ids(vendor_id: str, raw: str) -> None:
 @pytest.mark.parametrize(
     ("vendor_id", "raw"), [(k, v) for k, v in VENDOR_ID_CAPTURES.items() if len(k) == 3]
 )
-def test_encodes_logged_vendor_ids(vendor_id: str, raw: str, capsys: pytest.CaptureFixture[str]) -> None:
+def test_encodes_logged_vendor_ids(vendor_id: str, raw: str) -> None:
     config = RS109Config(bytes(31))
     config.vendor_id = vendor_id
     assert config.to_bytes()[28:31] == bytes.fromhex(raw)
-    capsys.readouterr()
 
 
 @pytest.mark.parametrize(("field", "maximum"), NUMERIC_FIELDS.items())
@@ -222,3 +218,8 @@ def test_bytes_and_repr() -> None:
     config = RS109Config()
     assert bytes(config) == DEFAULT_CONFIG
     assert repr(config) == f"RS109Config({DEFAULT_CONFIG[:CONFIG_SIZE]!r})"
+
+
+def test_setting_vendor_id_prints_nothing(capsys: pytest.CaptureFixture[str]) -> None:
+    RS109Config().vendor_id = "ABC"
+    assert capsys.readouterr() == ("", "")

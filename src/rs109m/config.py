@@ -148,7 +148,6 @@ class RS109Config:
     def vendor_id(self, vendor_id: str) -> None:
         safe = vendor_id.encode("ascii", "ignore").decode().upper().ljust(3, "\x00")[:3]
         chars = safe.encode("ascii")
-        print(chars)
         self._data[28] = (chars[2] & 0x3F) | ((chars[1] << 6) & 0xFF)
         self._data[29] = ((chars[1] >> 2) & 0x0F) | ((chars[0] << 4) & 0xFF)
         self._data[30] = (self._data[30] & ~0x0F) | ((chars[0] & 0x3F) >> 4)
