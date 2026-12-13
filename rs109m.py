@@ -206,7 +206,8 @@ class RS109_config:
         if int(a) < 0:
             raise ValueError("Reference a must be >= 0")
         self._config[39] = (self._config[39] & ((1<<5) -1)) | (((int(a) & ((1<<6) -1)) << 5) & 0xff)
-        self._config[38] = (self._config[38] & ~((1<<4) -1)) | ((int(a) & ((1<<9) -1)) >> 3)
+        # upper 6 bits of a go into the low 6 bits of byte 38
+        self._config[38] = (self._config[38] & ~((1<<6) -1)) | ((int(a) & ((1<<9) -1)) >> 3)
 
     refa = property(get_refa, set_refa)
 
