@@ -87,10 +87,34 @@ The buoy is a radio transmitter on the marine AIS channels (see the warning in `
 - Before any write, save a read-only dump of the current config as a backup.
 - Opening the serial port needs the user to be in the `dialout` group. Don't change system permissions yourself; ask the user.
 
-## Commits
+## Git workflow
+
+### Branches
+
+Never commit directly to `main`. Do all work on a branch and merge it into `main` when it is done.
+
+1. Start a branch from `main` before changing anything. Name it after the work in short kebab-case, e.g. `uv-setup` or `fix-refa-setter`:
+
+   ```bash
+   git switch -c <branch> main
+   ```
+
+2. Commit on the branch, following the commit rules below.
+3. When the work is complete and verified, merge it into `main` with a merge commit, so the branch stays visible in the history:
+
+   ```bash
+   git switch main
+   git merge --no-ff <branch>
+   ```
+
+   In the merge commit message, summarise what the branch delivers and list its commits.
+4. Delete the merged branch: `git branch -d <branch>`.
+
+Don't push, rebase or force-update anything that has been pushed unless the user asks.
+
+### Commits
 
 - Make one commit per feature or fix. Don't mix unrelated changes, such as a dependency change and a bug fix, in one commit.
 - Subject line: imperative mood, at most 72 characters, e.g. "Fix unit model setter corrupting the serial number".
 - Body: explain what was wrong or missing, why it matters (the user-visible effect), and how the change fixes it.
 - Commit `pyproject.toml` and `uv.lock` together. Never commit `.venv/`.
-- Don't push unless the user asks.
