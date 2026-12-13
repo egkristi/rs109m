@@ -58,9 +58,19 @@ def test_offline_applies_options(capsys: pytest.CaptureFixture[str]) -> None:
         assert line + "\n" in out
 
 
-def test_extended_prints_more_bytes(capsys: pytest.CaptureFixture[str]) -> None:
+def test_extended_prints_all_bytes(capsys: pytest.CaptureFixture[str]) -> None:
     _, out = run(capsys, "-E")
-    assert out.splitlines()[-1].count("0x") > 0x40
+    assert out.splitlines()[-1].count("0x") == 0xFF
+
+
+def test_extended_write_without_read_sends_a_full_block(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy
+) -> None:
+    code, out = run(capsys, "-d", "/dev/ttyUSB9", "-E", "-R", "-W")
+    assert code == 0, out
+    write = connect.received[-1]
+    assert write[:2] == b"\x55\xff"
+    assert len(write) == 2 + 0xFF
 
 
 def test_write_needs_a_device(capsys: pytest.CaptureFixture[str]) -> None:

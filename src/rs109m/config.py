@@ -31,8 +31,8 @@ DEFAULT_CONFIG = bytes.fromhex(
     "04 2d d2 7f 06 31 30 39 30 34 30 31 37 33 20 20 "
     "20 20 20 20 20 20 20 20 20 01 00 00 e0 24 01 00 "
     "35 3d cb f1 23 00 08 a0 00 00"
-) + b"\xff" * (240 - 42)
-"""Factory default configuration."""
+).ljust(EXTENDED_CONFIG_SIZE, b"\xff")
+"""Factory default configuration, covering the full extended size."""
 
 NAME_CHARS = frozenset(sixbit.CHARSET) - {"@"}
 """Characters allowed in the ship name: the AIS set, except "@" which means "not available"."""

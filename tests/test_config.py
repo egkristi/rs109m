@@ -6,7 +6,7 @@ import re
 import pytest
 
 from rs109m import sixbit
-from rs109m.config import CONFIG_SIZE, DEFAULT_CONFIG, RS109Config
+from rs109m.config import CONFIG_SIZE, DEFAULT_CONFIG, EXTENDED_CONFIG_SIZE, RS109Config
 
 NUMERIC_FIELDS = {
     "mmsi": 999_999_999,
@@ -322,3 +322,7 @@ def test_text_is_upper_cased(field: str, value: str, stored: str) -> None:
     config = RS109Config()
     setattr(config, field, value)
     assert getattr(config, field) == stored
+
+
+def test_default_config_covers_the_extended_size() -> None:
+    assert len(RS109Config().to_bytes(EXTENDED_CONFIG_SIZE)) == EXTENDED_CONFIG_SIZE
