@@ -1,116 +1,60 @@
-# AIS Net Locator User's Manual (RS-109M)
+# RS-109M documentation
 
-Transcription of the printed user's manual that came with an RS-109M bought on AliExpress in 2026. The leaflet is titled "AIS Net Locator User's Manual" and does not print the model number. Text and tables below are reproduced as printed, including the original spelling.
+The RS-109M "AIS Net Locator" is a battery-powered beacon meant to be tied to a fishing net. It gets its position from GPS/BeiDou and broadcasts it on the two AIS channels, so the net shows up on a shipborne AIS receiver or chart plotter. As shipped it only transmits; it has no data output and does not display other AIS targets.
 
-[![AIS Net Locator User's Manual](../images/rs109m_users_manual_800px.jpg)](../images/rs109m_users_manual.jpg)
+These documents collect what is known about the device: what is inside it, what it sends, how it is configured, and where it may and may not be used. They build on the findings in the [main README](../README.md) and the [protocol logs](../logs/).
 
-## Unpacking and Checking the Equipment
+> Using this device on the AIS channels is not permitted in the USA, in CEPT countries after 31 December 2024, or in Norway. Read [Regulatory status](regulatory.md) before powering one up outside a shielded test setup.
 
-Please carefully unpack the product and check the main equipment and accessories listed in the following table.
+## Documents
 
-| Item | Quantity |
+| Document | Content |
 |---|---|
-| Net Locator | 1 |
-| User's Manual | 1 |
-| AC Adaptor | 1 |
+| [Hardware](hardware.md) | Mechanical design, block diagram, component list, power system, GNSS, radio IC, programming cable |
+| [Radio and AIS](radio-and-ais.md) | RF parameters, which AIS messages the configuration maps to, how the buoy appears on receivers, channel access, range and battery estimates |
+| [Configuration](configuration.md) | Serial protocol, command set, password handling, byte-level map of the configuration block, manufacturer software, known issues in `rs109m.py` |
+| [Regulatory status](regulatory.md) | ITU (WRC-19, M.2135, M.585), CEPT ECC/DEC/(22)02, Norway, USA, and legal alternatives |
+| [Models and variants](models-and-variants.md) | Manufacturer, model family, resellers, differing specifications, manual versions |
+| [User's manual](users-manual.md) | Transcription of the printed leaflet that comes with the buoy |
+| [Open questions](open-questions.md) | What is still unknown, and how to test it safely |
+| [Sources](sources.md) | All references used |
 
-## Main Features
+## Quick facts
 
-- GPS and BeiDou dual mode high precise positioning. The Net Locator location information can be displayed on AIS Receiver.
-- Battery power information can be displayed on AIS Receiver.
-- AIS signal transmission time interval can be set from 0.5 minutes to 10 minutes.
-- IPX7 Waterproof.
-- Charging once can work continuously for more than 15 days (The transmission interval is set to 3 minutes).
-- Easy to bundle, easy to power ON/OFF.
-
-## Panel Description
-
-1. Internal Antenna
-2. Transparent Base
-3. Programming Port
-4. Charging Port
-5. Power Switch
-6. Charging Indicator Light (Red and Yellow)
-7. Operating Indicator Light (Red and Green)
-
-The panel drawing shows the two ports under the transparent base marked "Charge" and "Program", and the power switch with "ON" and "OFF" positions. See also the [connector photo](../images/buoy_connectors.jpg).
-
-※NOTE:
-
-- The programming port is only for distributors to set vessel name, MMSI code and transmission time interval, call sign and other extension information.
-- Never remove the panel or it will cause water ingress.
-
-## Charging the Battery Pack
-
-Charge the battery before using.
-
-- Insert the adaptor to the AC power output.
-- Rotate to remove the transparent base.
-- Open the charging port cover. Insert the adaptor output terminal to the charging port to start charging. Red light on during the charging.
-- Yellow light on when full charging. The charging time is about 4–5 hours.
-- Rotate to fix the transparent base tightly after charging to make sure waterproof.
-
-※NOTE:
-
-- Power OFF when charging.
-- Never shot circuit the charging port.
-- Please use the supplied adaptor (output DC9.2V/1A) to charge, or the Net Locator may be damaged.
-
-## Power ON/OFF
-
-- Power ON: Switch the power button to ON. Red and green lights on for 2 seconds and then off to enter the normal operating mode.
-- Power OFF: Switch the power button to OFF.
-
-## Operating Indicator Light Description
-
-| Indicator Light | Status | Description |
+| Item | Value | Basis |
 |---|---|---|
-| Green Light | Quick Flash | The voltage is higher than 7.0V while GPS positioning. |
-| Green Light | Slow Flash | The voltage is lower than 7.0V while GPS positioning. Please charge the device in time. |
-| Red Light | Light Up | Enter the AIS signal transmission mode. |
-| Green & Red Lights | Light up simultaneously | Boot initialization. |
+| Manufacturer | Quanzhou Risen Electronics Co., Ltd., Fujian, China (brand "RECENT") | Manufacturer website |
+| Model family | RS-107M, RS-108M (10 W), RS-109M, RS-110M | Manufacturer website |
+| Function | Transmit-only AIS position beacon for fishing nets | Manual |
+| Transmitter | 5 W, 161.975 / 162.025 MHz, GMSK 9600 bit/s, 25 kHz channels | Manual |
+| Transmit interval | 0.5–10 min, stored in 30 s steps | Manual, config block |
+| Positioning | ATGM332D-5N-31 module, GPS + BeiDou | PCB photo, datasheet |
+| Radio IC | Silicon Labs Si4463 with a discrete power amplifier | PCB photo |
+| Microcontroller | Unmarked LQFP-48, footprint of STM32F103C8 | PCB photo |
+| Battery | 2-cell Li-ion, 7.4 V nominal. Spec: 3000 mAh. Examined unit: 2 × 18650 cells marked 2600 mAh | Manual, PCB photo |
+| Charger | DC 9.2 V / 1 A, 4–5 hours | Manual |
+| Runtime | More than 360 hours, more than 15 days at a 3-minute interval | Manual |
+| Size and weight | 330 × 74 × 65 mm, 336 g | Manual |
+| Sealing | IPX7 | Manual |
+| Configuration | Serial 115200 8N1 on the "Program" jack, default password 000000 (bypassable) | Logs, `rs109m.py` |
+| On a receiver | Appears as a vessel, with battery voltage in a ship-dimension field | Analysis of the config block |
 
-## Main Technical Specifications
+## Key findings
 
-| Items | Specifications |
-|---|---|
-| Output Power | 5W |
-| Operating Time | >360 Hours |
-| Li-ion Battery (DC7.4V) | 3000mAh |
-| Weight (with battery) | 336g |
-| Frequency Range | 161.975MHz;162.025MHz |
-| Frequency Stability | ±0.5ppm |
-| Operating Temperature | −20℃ ~ +60℃ |
-| GPS/BeiDou Update Time | 0.5 Minutes~10 Minutes (Can be set) |
-| Dimensions (W\*D\*H) | 330mm\*74mm\*65mm |
-| Transmission Frequency Offset | 1.8kHz |
-| Frenquency Spacing | 25kHz |
-| Baud Rate | 9600bps(GMSK) |
+1. **The manufacturer is identified.** The RS-109M is made by Quanzhou Risen Electronics ("RECENT"), which sells four AIS net locator models. The vendor ID "RS" in the default configuration fits that name. See [Models and variants](models-and-variants.md).
+2. **The configuration block is AIS Message 24.** Every field after the name (ship type, vendor ID, unit model, serial number, call sign, dimensions A–D) has exactly the bit width of the matching field in AIS Message 24 Part B. The buoy therefore presents itself as a Class B ship station. See [Radio and AIS](radio-and-ais.md#what-the-configuration-maps-to).
+3. **Battery voltage is sent as a ship dimension.** Some units put the voltage (in 0.1 V) in "Reference A", the distance from the antenna to the bow. A buoy at 7.4 V is therefore shown with 74 m to the bow. Other variants put a battery percentage in the serial number or the name.
+4. **The battery differs from the spec.** The examined unit holds two 18650 cells marked 2600 mAh, not 3000 mAh.
+5. **The GPS must be switched off between fixes.** The GNSS module alone draws more power than the battery can supply on average over the claimed 360 hours. See the [power budget](hardware.md#power-budget-estimate).
+6. **The claimed 10 nm range is optimistic.** With the antenna about 1 m above the sea, the radio horizon is about 9 nm to a receiver antenna 10 m up, and a simple path-loss estimate gives 5–10 nm. See [Range](radio-and-ais.md#range-estimate).
+7. **Use is not permitted.** Fishing net markers are AMRD Group B. They belong on 160.900 MHz at no more than 100 mW e.i.r.p., not on the AIS channels. See [Regulatory status](regulatory.md).
+8. **`rs109m.py` has setter bugs.** Setting the unit model code ORs the new value into the old one, and lowering Reference A can leave old bits set (511 then 0 reads back as 384). See [Known issues](configuration.md#known-issues-in-rs109mpy).
 
-## Note
+## How sure is each statement?
 
-- GPS green flashes constantly. If the GPS status lasts more than 90sec, then GPS works abnormally. Please check if the GPS receiving signal in the environment is affected by obstructions, such as using indoors.
-- Extending the transmission time interval can increase the standby and operating time effectively. Users can contact with distributors to set according to demand.
-- Please rotate to fix the transparent base tightly.
-- Please contact distributors for replacement if the silicone waterproof ring is aging or damaged.
+The documents mark how each fact is known:
 
-## Installation Diagram
-
-The drawing shows the Net Locator tied to a bamboo pole that stands up through the fishing net, with a heavy object at the bottom of the pole. Labels in the drawing:
-
-- Bamboo Pole
-- Pull a fixed nylon rope through the hole, knotted at one end, the other end fixed on the bamboo pole.
-- The height distance between net locator and fishing net is about 1 meter.
-- Fixed Rope
-- Knot tight.
-- Fishing Net (with Buoys)
-- Tighten the heavy object.
-
-NOTE: The net locator should be as vertical as possible, perpendicular to the sea level with the internal antenna upturned, so as to achieve the best communication effect.
-
-## Remarks (not part of the manual)
-
-- The settable interval of 0.5–10 minutes matches the 30–600 s range of `rs109m.py -i`.
-- 161.975 MHz and 162.025 MHz are the two AIS channels, AIS 1 and AIS 2.
-- "Battery power information" is sent in an AIS data field, see [Configuration protocol](../README.md#configuration-protocol).
-- See [Attention](../README.md#attention) in the main README about whether the device can be operated legally.
+- **Documented**: stated in a datasheet, the manual, or an official document.
+- **Observed**: seen in a photo, a protocol log, or by running the code.
+- **Inferred**: concluded from the above. The reasoning is given.
+- **Claimed**: stated by a seller or a listing, not checked.

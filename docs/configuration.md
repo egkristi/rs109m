@@ -1,0 +1,136 @@
+# Configuration interface and protocol
+
+The manual says the programming port is for distributors only, to set the vessel name, MMSI, transmission interval, call sign and "other extension information". The protocol was worked out from the logs in [`logs/`](../logs/), recorded while the manufacturer's software talked to a buoy. [`rs109m.py`](../rs109m.py) implements it.
+
+> The buoy starts transmitting on the AIS channels shortly after power-on. Configure it inside a shielded box or with the RF output into a dummy load. The antenna is internal, so a metal enclosure is the practical option. See [Regulatory status](regulatory.md).
+
+## Physical interface
+
+| Item | Value |
+|---|---|
+| Connector | "Program" jack under the transparent base. Pinout not documented. See [Programming cable](hardware.md#programming-cable) |
+| Serial settings | 115200 bit/s, 8 data bits, no parity, 1 stop bit |
+| Timing | The init command must arrive within the first few seconds after power-on |
+| Handshake | None. `rs109m.py` toggles RTS once after opening the port, following the manufacturer software |
+
+## Session
+
+```mermaid
+sequenceDiagram
+    participant PC
+    participant Buoy
+    Note over Buoy: Switched on, accepts init for a few seconds
+    PC->>Buoy: 59 01 42 06 "000000" (init with password)
+    alt password correct (or zero length)
+        Buoy-->>PC: 95 20
+    else wrong password
+        Buoy-->>PC: 95 21
+    end
+    PC->>Buoy: 51 40 (read 0x40 bytes)
+    Buoy-->>PC: 25 40 + 64 bytes
+    PC->>Buoy: 55 40 + 64 bytes (write)
+    Buoy-->>PC: 75 40
+```
+
+The manufacturer's software opens and closes the port around every command and sends a fresh init before each one (see `logs/rs101.txt`).
+
+## Commands
+
+All values in hexadecimal. Passwords are ASCII digits.
+
+| Command | Bytes sent | Reply | Notes |
+|---|---|---|---|
+| Init | `59 01 42 LL` + password | `95 20` OK, `95 21` wrong password | LL is the password length: 06, or 00 for no password |
+| Clear password | `59 02 42 06` + current password | `95 20` | |
+| Set password | `59 03 42 06` + current password + new password | `95 20` | Both passwords are 6 digits. Shorter ones are padded with "0" from the default |
+| Read config | `51 NN` | `25 NN` + NN bytes | NN = 40 normally, up to FF |
+| Write config | `55 NN` + NN bytes | `75 NN` | The whole block is written at once |
+
+### Password
+
+The default password is 000000. Valid passwords are 0–999999. An init with zero password length (`59 01 42 00`) is accepted on at least some units even when a password is set, so the password is no real protection.
+
+## Configuration block
+
+The normal block is 0x40 (64) bytes. Fields are bit-packed to save space. The table gives the layout used by `rs109m.py`, checked against the logs.
+
+| Bytes | Field | Encoding | Range | Software field |
+|---|---|---|---|---|
+| 0 | Transmit interval | Value × 30 s | 1–20 (30–600 s) | TX Timer |
+| 1–4 | MMSI | Unsigned 32-bit, little-endian | 9 digits | MMSI |
+| 5–24 | Name | 20 ASCII characters, upper case, padded with spaces | 20 characters | Name |
+| 25–27 | Serial number and unit model | 24-bit little-endian value: serial in bits 0–19, unit model in bits 20–23 (high nibble of byte 27) | Serial 0–1048575, model 0–15 | VendorNum, VendorMode |
+| 28–30 | Vendor ID | 18-bit little-endian value of 3 AIS 6-bit characters, first character in the highest bits | 3 characters | VendorId |
+| 31 | Ship and cargo type | 8-bit value (AIS ship type) | 0–255 | ShipAndCargo |
+| 32–37 | Call sign | 42-bit little-endian value of 7 AIS 6-bit characters, first character in the highest bits | 7 characters | CallSign |
+| 38–41 | Reference A, B, C, D | 30 bits, big-endian: A (9 bits), B (9), C (6), D (6) | A, B 0–511; C, D 0–63 | Reference point A–D |
+| 42–63 | Unused | 0xFF | | |
+| 64–255 | Extended area | Unknown, normally 0xFF | | Not shown |
+
+Each field holds the value that goes into the matching field of AIS Message 24, with the same bit width. See [Radio and AIS](radio-and-ais.md#what-the-configuration-maps-to). Only the byte order differs between fields: little-endian for the serial/model, vendor ID and call sign values, and big-endian for the dimension word. The name is stored as plain ASCII and converted to 6-bit characters when sent.
+
+The software also shows "Ship length (A+B)" and "Ship width (C+D)". These are computed and not stored.
+
+### Battery fields
+
+Some units overwrite configured values with battery data:
+
+- **Reference A**: battery voltage in 0.1 V units (for example 74 = 7.4 V).
+- **Serial number**: battery level in % on other variants.
+
+On these units the transmitted value is presumably the battery data, whatever is configured. Which variant a buoy is can only be seen by receiving its messages.
+
+### Extended area
+
+`rs109m.py -E` reads and writes 0xFF bytes instead of 0x40. The main README notes that sending a write command without data can store bytes from an unknown memory region in the configuration, and that writing a copy of the default 0xFF-byte block restores it. The meaning of bytes 0x40–0xFE is unknown.
+
+### Default and logged configurations
+
+Decoded with `rs109m.py`:
+
+| Field | Default block in `rs109m.py` | Unit in the logs (`rs000.txt`, `rs101.txt`) |
+|---|---|---|
+| Interval | 120 s | 240 s (4 min) |
+| MMSI | 109040173 | 109040175 |
+| Name | 109040173 | BLAH |
+| Ship type | 0 | 1 |
+| Call sign | BO12345 | AZ01234 |
+| Vendor ID | RS | BYY |
+| Unit model / serial | 0 / 1 | 0 / 0 |
+| Reference A / B / C / D | 69 / 0 / 0 / 0 | 69 / 10 / 2 / 2 |
+
+The manufacturer's software shows the same defaults (call sign BO12345, vendor ID "RS", serial 1), and a TX Timer of 2 minutes. "RS" likely stands for the manufacturer, Risen (see [Models and variants](models-and-variants.md)). A Reference A of 69 equals 6.9 V on units that report voltage there.
+
+## Manufacturer software
+
+| Item | Description |
+|---|---|
+| Name | Net Locator PCSW V1.7 |
+| Files | `ST_109M_SETTING.exe` and `RS_10xM_SETTING.exe`, functionally identical (different icon and default device name) |
+| Platform | Windows, Qt. Starts under Wine on Linux, but serial communication did not work there |
+| Availability | On request from the dealer. Some sellers bundle it with the programming cable |
+| Fields | MMSI, Name, TX Timer; extended: ShipAndCargo, CallSign, VendorId, VendorMode, VendorNum, Reference point A–D; password change and clear; Chinese/English switch |
+| Production mode | Increases the MMSI by one after each write, for programming a batch |
+
+![programming software screenshot](../images/pcsw17_screenshot_en.png)
+
+## Using rs109m.py
+
+```bash
+pip install pyserial
+python3 rs109m.py -d /dev/ttyUSB0                     # read and show the configuration
+python3 rs109m.py -d /dev/ttyUSB0 -i 600 -W           # change the interval to 600 s and write
+python3 rs109m.py                                     # no device: decode the default block
+```
+
+Switch the buoy on and run the command within a few seconds. All options are listed in the [main README](../README.md#rs109mpy).
+
+## Known issues in rs109m.py
+
+Found by running the configuration class on its own, without a device. All three are confirmed by round-trip tests:
+
+| Issue | Effect | Fix |
+|---|---|---|
+| `set_unitmodel` ORs the new value into the high nibble without clearing it | Setting 5 and then 3 gives 7. Writing a lower model code over a higher one fails | Mask with `0x0f` (keep only the low nibble) before OR-ing |
+| `set_refa` / `set_refb` accept 512, `set_refc` / `set_refd` accept 64 | Values one above the field maximum are accepted and wrap (64 for C reads back as 0) | Compare with `>= 1 << 9` and `>= 1 << 6` |
+| `set_refa` clears only 4 of the 6 bits it writes in byte 38 | Lowering Reference A can leave old high bits set: 511 then 0 reads back as 384, and 300 then 10 as 394 | Clear `0x3f` instead of `0x0f` |
