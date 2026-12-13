@@ -1,6 +1,6 @@
 # RS-109M AIS Net Locator AIS buoy
 
-This repo is contains a [config tool](rs109m.py) and some info about the [RS-109M](https://opcenter.de/pub/Boot/RS_109M_manual.pdf) Net Locator AIS buoy.
+This repo contains a [configuration tool](#configuration-tool) and some info about the [RS-109M](https://opcenter.de/pub/Boot/RS_109M_manual.pdf) Net Locator AIS buoy.
 
 More documentation is in [docs/](docs/README.md): hardware, radio and AIS behaviour, the configuration protocol, regulatory status, models and variants, and a transcription of the printed user's manual.
 
@@ -18,41 +18,58 @@ Take appropriate measures when trying out things (e.g. shield RF, dummy load).
 
 See [FCC statement](http://web.archive.org/web/20210806152632/https://docs.fcc.gov/public/attachments/DA-18-1211A1_Rcd.pdf) concerning the ban of fishing net buoys that use radio frequencies reserved for marine navigation safety.
 
-## rs109m.py
+## Configuration tool
 
-[rs109m.py](rs109m.py) is a configuration tool written in Python 3.
+`rs109m` is a command-line configuration tool written in Python (3.11 or newer). Its only runtime dependency is [pyserial](https://pypi.org/project/pyserial/). The code lives in [src/rs109m](src/rs109m).
 
+### Installation
+
+The project uses [uv](https://docs.astral.sh/uv/), which creates a virtual environment, installs the dependency versions pinned in `uv.lock`, and downloads a suitable Python if needed. From a clone of this repository:
 
 ```
-usage: rs109m.py [-h] [-d DEVICE] [-m MMSI] [-n NAME] [-i INTERVAL] [-t TYPE]
-                 [-c CALLSIGN] [-v VENDORID] [-u UNITMODEL] [-s SERNUM]
-                 [-A REFA] [-B REFB] [-C REFC] [-D REFD] [-P PASSWORD]
-                 [--setpass SETPASS] [--clearpass] [-E] [-W] [-R]
+uv run rs109m --help                     # run without installing
+uv run rs109m -d /dev/ttyUSB0            # read the config from the buoy
+uv tool install .                        # or install the rs109m command for your user
+```
+
+Without uv, `pip install .` into a virtual environment works too; it installs the `rs109m` command. `python -m rs109m` is equivalent to `rs109m`.
+
+On Linux, opening the serial port requires membership of the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again).
+
+### Usage
+
+```
+usage: rs109m [-h] [-d DEVICE] [-m MMSI] [-n NAME] [-i INTERVAL] [-t TYPE]
+              [-c CALLSIGN] [-v VENDORID] [-u UNITMODEL] [-s SERNUM] [-A REFA]
+              [-B REFB] [-C REFC] [-D REFD] [-P PASSWORD] [--setpass SETPASS]
+              [--clearpass] [-E] [-W] [-R] [--version]
 
 RS-109M Net Locator AIS buoy configurator
 
 options:
   -h, --help            show this help message and exit
-  -d, --device DEVICE   serial port device (e.g. /dev/ttyUSB0)
-  -m, --mmsi MMSI       MMSI
-  -n, --name NAME       ship name
-  -i, --interval INTERVAL
+  -d DEVICE, --device DEVICE
+                        serial port device (e.g. /dev/ttyUSB0)
+  -m MMSI, --mmsi MMSI  MMSI
+  -n NAME, --name NAME  ship name
+  -i INTERVAL, --interval INTERVAL
                         transmit interval in s [30..600]
-  -t, --type TYPE       ship type, eg sail=36, pleasure craft=37
-  -c, --callsign CALLSIGN
+  -t TYPE, --type TYPE  ship type, eg sail=36, pleasure craft=37
+  -c CALLSIGN, --callsign CALLSIGN
                         call sign
-  -v, --vendorid VENDORID
+  -v VENDORID, --vendorid VENDORID
                         AIS unit vendor id (3 characters)
-  -u, --unitmodel UNITMODEL
+  -u UNITMODEL, --unitmodel UNITMODEL
                         AIS unit vendor model code
-  -s, --sernum SERNUM   AIS unit serial num (some buoys report battery level %
+  -s SERNUM, --sernum SERNUM
+                        AIS unit serial num (some buoys report battery level %
                         here)
-  -A, --refa REFA       Reference A (distance AIS to bow (m); some buoys
+  -A REFA, --refa REFA  Reference A (distance AIS to bow (m); some buoys
                         report battery voltage here)
-  -B, --refb REFB       Reference B (distance AIS to stern (m)
-  -C, --refc REFC       Reference C (distance AIS to port (m)
-  -D, --refd REFD       Reference D (distance AIS to starboard (m)
-  -P, --password PASSWORD
+  -B REFB, --refb REFB  Reference B (distance AIS to stern (m)
+  -C REFC, --refc REFC  Reference C (distance AIS to port (m)
+  -D REFD, --refd REFD  Reference D (distance AIS to starboard (m)
+  -P PASSWORD, --password PASSWORD
                         password to access Net Locator
   --setpass SETPASS     set new password (use -P for current password, default
                         000000)
@@ -61,7 +78,33 @@ options:
   -E, --extended        operate on 0xff size config instead of default 0x40
   -W, --write           write config to Net Locator
   -R, --noread          do not read from Net Locator
+  --version             show program's version number and exit
 ```
+
+The configuration is printed on stdout and errors on stderr, so `rs109m -d /dev/ttyUSB0 > backup.txt` saves a clean copy of the current config. Read the config and keep such a backup before writing anything with `-W`.
+
+Exit status: `0` success, `1` serial port or device failure, `2` invalid command-line input (nothing is sent to the device), `130` interrupted.
+
+The buoy only accepts a login within a few seconds of power-up. If you get "login failed", start the command and then switch the buoy on.
+
+### Python API
+
+The package can also be used as a library:
+
+```python
+from rs109m import RS109Config, RS109Device, open_port
+
+port = open_port("/dev/ttyUSB0")
+device = RS109Device(port)
+device.login()
+config = RS109Config(device.read_config(0x40))
+print(config.mmsi, config.name, config.callsign)
+port.close()
+```
+
+### Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, the quality checks and the git workflow. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Internals
 
