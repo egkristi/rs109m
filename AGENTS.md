@@ -89,7 +89,7 @@ The manufacturer's software reads and writes 0x40 bytes; `-E` uses 0xff. Multi-b
 | 27 bits 4–7 | Unit model | 0–15 |
 | 28–30 | Vendor ID | 3 six-bit characters, space padded. Char 0: byte 29 bits 4–7 and byte 30 bits 0–1. Char 1: byte 28 bits 6–7 and byte 29 bits 0–3. Char 2: byte 28 bits 0–5. Byte 30 bits 2–7 are not part of it |
 | 31 | Ship type | 0–255 |
-| 32–37 | Call sign | 7 six-bit characters, space padded at the end, then reversed and packed. Empty is stored as six `0xff` bytes |
+| 32–37 | Call sign | 7 six-bit characters, space padded at the end, then reversed and packed. Empty is stored as six `0xff` bytes. Byte 37 bits 2–7 are spare, not an eighth character |
 | 38–41 | References A, B, C, D | 9 + 9 + 6 + 6 bits: A = byte 38 bits 0–5 and byte 39 bits 5–7; B = byte 39 bits 0–4 and byte 40 bits 4–7; C = byte 40 bits 0–3 and byte 41 bits 6–7; D = byte 41 bits 0–5 |
 | 42 onwards | Unused | `0xff` |
 

@@ -360,3 +360,42 @@ def test_text_is_upper_cased(field: str, value: str, stored: str) -> None:
 
 def test_default_config_covers_the_extended_size() -> None:
     assert len(RS109Config().to_bytes(EXTENDED_CONFIG_SIZE)) == EXTENDED_CONFIG_SIZE
+
+
+def raw_callsign(stored: str) -> RS109Config:
+    """A config whose call sign field holds ``stored`` (7 characters) as packed."""
+    data = bytearray(DEFAULT_CONFIG)
+    data[32:38] = sixbit.encode(stored[::-1])
+    return RS109Config(data)
+
+
+@pytest.mark.parametrize("spare", [0x00, 0x01, 0x31, 0x3F])
+def test_callsign_ignores_the_spare_bits_of_byte_37(spare: int) -> None:
+    # Byte 37 bits 2-7 are not part of the seven characters. 0x31 is "1",
+    # which the old decoder added as an eighth character ("1BO12345").
+    config = RS109Config()
+    config._data[37] = (config._data[37] & 0x03) | (spare << 2)
+    assert config.callsign == "BO12345"
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [
+        ("LA@12  ", "LA@12"),  # an inner @ was dropped
+        ("LA-12  ", "LA-12"),  # so was punctuation
+        (" LA12  ", " LA12"),  # and leading spaces
+        ("LA12@@@", "LA12"),  # @ padding, as AIS uses, is padding
+        ("@@@@@@@", ""),
+        ("       ", ""),
+    ],
+)
+def test_callsign_shows_stored_characters_and_strips_only_end_padding(
+    stored: str, shown: str
+) -> None:
+    assert raw_callsign(stored).callsign == shown
+
+
+def test_unset_callsign_reads_as_empty() -> None:
+    data = bytearray(DEFAULT_CONFIG)
+    data[32:38] = b"\xff" * 6
+    assert RS109Config(data).callsign == ""
