@@ -134,12 +134,52 @@ def format_config(config: RS109Config, length: int) -> str:
     )
 
 
+def _check_password_action(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Reject password actions that would be ignored or would skip other work.
+
+    A password change is a session of its own: the tool changes the password
+    and stops, so it cannot be combined with reading, changing or writing the
+    configuration.
+    """
+    actions = [
+        name
+        for name, given in (
+            ("--setpass", args.setpass is not None),
+            ("--clearpass", args.clearpass),
+        )
+        if given
+    ]
+    if not actions:
+        return
+    if len(actions) > 1:
+        parser.error("--setpass and --clearpass cannot be used together")
+    action = actions[0]
+    if args.device is None:
+        parser.error(f"{action} requires -d/--device")
+    others = [
+        option
+        for option, given in (
+            ("-W/--write", args.write),
+            ("-R/--noread", args.noread),
+            ("-E/--extended", args.extended),
+        )
+        if given
+    ]
+    others += [f"--{option}" for option in FIELDS if getattr(args, option) is not None]
+    if others:
+        parser.error(
+            f"{action} cannot be combined with {', '.join(others)}: "
+            "change the password and the configuration in separate runs"
+        )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the tool and return the process exit status."""
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.write and args.device is None:
         parser.error("-W/--write requires -d/--device")
+    _check_password_action(parser, args)
     try:
         # Validate every value before talking to the device.
         apply_changes(RS109Config(), args)

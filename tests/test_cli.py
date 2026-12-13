@@ -87,6 +87,58 @@ def test_write_needs_a_device(capsys: pytest.CaptureFixture[str]) -> None:
     assert err.endswith("rs109m: error: -W/--write requires -d/--device\n")
 
 
+SEPARATE_RUNS = ": change the password and the configuration in separate runs"
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["--setpass", "1234"], "--setpass requires -d/--device"),
+        (["--clearpass"], "--clearpass requires -d/--device"),
+        (["--setpass", "1234", "-m", "5"], "--setpass requires -d/--device"),
+        (
+            ["-d", "/dev/ttyUSB9", "--setpass", "1234", "--clearpass"],
+            "--setpass and --clearpass cannot be used together",
+        ),
+        (
+            ["-d", "/dev/ttyUSB9", "--clearpass", "-W"],
+            "--clearpass cannot be combined with -W/--write" + SEPARATE_RUNS,
+        ),
+        (
+            ["-d", "/dev/ttyUSB9", "--setpass", "1234", "-m", "5", "-W"],
+            "--setpass cannot be combined with -W/--write, --mmsi" + SEPARATE_RUNS,
+        ),
+        (
+            ["-d", "/dev/ttyUSB9", "--setpass", "1234", "-R"],
+            "--setpass cannot be combined with -R/--noread" + SEPARATE_RUNS,
+        ),
+        (
+            ["-d", "/dev/ttyUSB9", "--clearpass", "-E", "-c", "AB", "-D", "3"],
+            "--clearpass cannot be combined with -E/--extended, --callsign, --refd" + SEPARATE_RUNS,
+        ),
+    ],
+)
+def test_password_action_that_would_skip_work_is_rejected(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy, args: list[str], message: str
+) -> None:
+    code, out, err = run(capsys, *args)
+    assert code == 2
+    assert out == ""
+    assert err.endswith(f"rs109m: error: {message}\n")
+    assert connect.port_name is None
+    assert connect.received == []
+
+
+def test_password_change_with_current_password_is_allowed(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy
+) -> None:
+    connect.password = b"111111"
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9", "-P", "111111", "--setpass", "2222")
+    assert code == 0
+    assert out == "Password set successfully!\n"
+    assert connect.password == b"222200"
+
+
 def test_reads_config_from_device(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
     code, out, _ = run(capsys, "-d", "/dev/ttyUSB9")
     assert code == 0

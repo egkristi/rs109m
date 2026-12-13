@@ -40,6 +40,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `--setpass` and `--clearpass` without `-d` exited with success but
+  changed nothing; combined with `-W` or field options, they changed the
+  password and silently skipped the rest. Such combinations, and using both
+  options together, are now rejected before the port is opened.
 - Call signs shorter than 7 characters shrank the config and shifted every
   later field, which `-W` then wrote to the device.
 - Names longer than 20 characters grew the config and shifted every later
