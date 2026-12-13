@@ -10,6 +10,7 @@ import re
 import sys
 from collections.abc import Callable, Sequence
 
+from rs109m import __version__
 from rs109m.config import CONFIG_SIZE, EXTENDED_CONFIG_SIZE, RS109Config
 from rs109m.device import PASSWORD_LENGTH, DeviceError, RS109Device, open_port
 
@@ -95,6 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add("-W", "--write", action="store_true", help="write config to Net Locator")
     add("-R", "--noread", action="store_true", help="do not read from Net Locator")
+    add("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 

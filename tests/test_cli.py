@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 import pytest
 
+import rs109m
 from rs109m import cli
 from rs109m.device import DeviceError
 from tests.fakes import LOGGED_CONFIG, FakeBuoy
@@ -222,3 +223,9 @@ def test_interrupt_exits_quietly(capsys: pytest.CaptureFixture[str], monkeypatch
     code, _, err = run(capsys, "-d", "/dev/ttyUSB9")
     assert code == 130
     assert err == "rs109m: interrupted\n"
+
+
+def test_version(capsys: pytest.CaptureFixture[str]) -> None:
+    code, out, _ = run(capsys, "--version")
+    assert code == 0
+    assert out == f"rs109m {rs109m.__version__}\n"

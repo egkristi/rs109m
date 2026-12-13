@@ -40,7 +40,7 @@ On Linux, opening the serial port requires membership of the `dialout` group (`s
 usage: rs109m [-h] [-d DEVICE] [-m MMSI] [-n NAME] [-i INTERVAL] [-t TYPE]
               [-c CALLSIGN] [-v VENDORID] [-u UNITMODEL] [-s SERNUM] [-A REFA]
               [-B REFB] [-C REFC] [-D REFD] [-P PASSWORD] [--setpass SETPASS]
-              [--clearpass] [-E] [-W] [-R]
+              [--clearpass] [-E] [-W] [-R] [--version]
 
 RS-109M Net Locator AIS buoy configurator
 
@@ -76,6 +76,7 @@ options:
   -E, --extended        operate on 0xff size config instead of default 0x40
   -W, --write           write config to Net Locator
   -R, --noread          do not read from Net Locator
+  --version             show program's version number and exit
 ```
 
 ## Internals
