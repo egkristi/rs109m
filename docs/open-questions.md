@@ -46,4 +46,4 @@ The open items from the [audit of 13 December 2026](audit-2026-12-13.md#open-ite
 | What does the buoy transmit for a call sign shorter than 7 characters? (O3) | Program a short call sign and decode Message 24B with a receiver, RF contained |
 | Is the interval in `logs/rs013.txt` 7 or 10 minutes? (O3, O6) | Program byte 0 = `0x14`, time the transmissions |
 | Do `-E` reads and writes work as expected? (O3) | Read with `-E`, write the same block back, read again and compare |
-| Does the device accept a read right after a write in the same session? (O4) | Needed before the tool can verify writes automatically |
+| Does the device accept a read right after a write in the same session? (O4) | **Yes**, on one unit (13 December 2026): a 64-byte write followed by a read in the same session returned the written bytes, and they survived a power cycle. See the [device note](ANALYSIS-20261213-143851.md#hardware-write-tests). Extended (`-E`) writes are still untested |
