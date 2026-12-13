@@ -277,3 +277,9 @@ def test_too_long_name_is_rejected() -> None:
     with pytest.raises(ValueError, match="at most 20 characters"):
         config.name = "a name that is far longer than twenty"
     assert bytes(config) == before
+
+
+def test_name_with_non_ascii_bytes_can_be_read() -> None:
+    data = bytearray(DEFAULT_CONFIG)
+    data[5:25] = b"AB\xff\x80" + b" " * 16
+    assert RS109Config(data).name == "AB\\xff\\x80"

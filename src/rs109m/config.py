@@ -93,8 +93,8 @@ class RS109Config:
 
     @property
     def name(self) -> str:
-        """Ship name."""
-        return bytes(self._data[NAME_SLICE]).decode("ascii").strip()
+        """Ship name; bytes that are not ASCII are shown as ``\\xNN`` escapes."""
+        return bytes(self._data[NAME_SLICE]).decode("ascii", "backslashreplace").strip()
 
     @name.setter
     def name(self, name: str) -> None:

@@ -2,6 +2,7 @@
 
 import runpy
 import sys
+from collections.abc import Callable
 
 import pytest
 
@@ -157,3 +158,11 @@ def test_python_dash_m(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFi
         runpy.run_module("rs109m", run_name="__main__")
     assert exit_info.value.code == 0
     assert "  MMSI: 42\n" in capsys.readouterr().out
+
+
+def test_reads_unprogrammed_device(capsys: pytest.CaptureFixture[str], make_buoy: Callable[..., FakeBuoy], monkeypatch: pytest.MonkeyPatch) -> None:
+    blank = make_buoy(memory=b"\xff" * 0xFF)
+    monkeypatch.setattr(cli, "open_port", lambda _device: blank)
+    code, out = run(capsys, "-d", "/dev/ttyUSB9")
+    assert code == 0
+    assert "  Name: " + "\\xff" * 20 + "\n" in out
