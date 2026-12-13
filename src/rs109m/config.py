@@ -47,6 +47,8 @@ NAME_SLICE = slice(5, 25)
 NAME_LENGTH = 20
 CALLSIGN_SLICE = slice(32, 38)
 CALLSIGN_LENGTH = 7
+CALLSIGN_UNSET = b"\xff" * 6
+"""How the device stores a call sign that is not set."""
 VENDOR_ID_LENGTH = 3
 
 MAX_MMSI = 999_999_999
@@ -169,9 +171,17 @@ class RS109Config:
 
     @property
     def callsign(self) -> str:
-        """Call sign."""
-        decoded = sixbit.decode(self._data[CALLSIGN_SLICE])[::-1]
-        return "".join(c for c in decoded if c.isalnum())
+        """Call sign, or an empty string if it is not set.
+
+        Bytes 32-37 hold seven six-bit characters (42 bits), last character
+        first; the top six bits of byte 37 are spare and ignored. Only the
+        padding at the end (spaces, or ``@`` as AIS uses) is removed, so any
+        other character stored there is shown rather than hidden.
+        """
+        raw = self._data[CALLSIGN_SLICE]
+        if raw == CALLSIGN_UNSET:
+            return ""
+        return sixbit.decode(raw)[:CALLSIGN_LENGTH][::-1].rstrip(" @")
 
     @callsign.setter
     def callsign(self, callsign: str) -> None:
@@ -185,7 +195,7 @@ class RS109Config:
         if callsign:
             self._data[CALLSIGN_SLICE] = sixbit.encode(callsign.ljust(CALLSIGN_LENGTH)[::-1])
         else:
-            self._data[CALLSIGN_SLICE] = b"\xff" * 6
+            self._data[CALLSIGN_SLICE] = CALLSIGN_UNSET
 
     @property
     def ref_a(self) -> int:

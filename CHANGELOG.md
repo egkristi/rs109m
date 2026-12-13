@@ -40,6 +40,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The call sign could show an extra character made from unused bits
+  (`1BO12345` for `BO12345`), and hid characters other than letters and
+  digits. It now shows exactly the seven stored characters, without their
+  padding.
 - `--setpass` and `--clearpass` without `-d` exited with success but
   changed nothing; combined with `-W` or field options, they changed the
   password and silently skipped the rest. Such combinations, and using both
