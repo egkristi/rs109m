@@ -162,8 +162,9 @@ class RS109_config:
     def set_unitmodel(self, unitmodel):
         unitmodel = int(unitmodel)
         if unitmodel < 0 or unitmodel > 15:
-            raise ValueError("UnitModel must be 0 < unitmodel <= 15")
-        self._config[27] = (self._config[27] & 0xf0) | ((int(unitmodel) & 0x0f) << 4)
+            raise ValueError("UnitModel must be 0 <= unitmodel <= 15")
+        # upper nibble is unit model, lower nibble holds sernum bits 16..19
+        self._config[27] = (self._config[27] & 0x0f) | ((unitmodel & 0x0f) << 4)
 
     unitmodel = property(get_unitmodel, set_unitmodel)
 
