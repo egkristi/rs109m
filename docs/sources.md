@@ -6,7 +6,8 @@ Retrieved December 2026 unless noted.
 
 - [Main README](../README.md): protocol, hardware observations, manufacturer software
 - [Protocol logs](../logs/) from Net Locator PCSW 1.7
-- [`rs109m.py`](../rs109m.py): configuration tool and field encodings
+- [`src/rs109m/`](../src/rs109m/): configuration tool. `config.py` documents the byte map and `device.py` the command set
+- [Audit report, 13 December 2026](audit-2026-12-13.md): bugs fixed in the tool and verification against the captures
 - [Photos](../images/): PCB, connectors, programming cable, charger, software screenshot, printed manual
 - [Si4463 datasheet](../datasheets/Si4464-63-61-60.pdf), Silicon Labs, rev. 1.3
 - [ATGM332D-5N datasheet](../datasheets/ATGM332D-5N_en.pdf), Hangzhou ZhongKe Microelectronics

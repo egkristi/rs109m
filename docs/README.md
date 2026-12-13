@@ -12,11 +12,12 @@ These documents collect what is known about the device: what is inside it, what 
 |---|---|
 | [Hardware](hardware.md) | Mechanical design, block diagram, component list, power system, GNSS, radio IC, programming cable |
 | [Radio and AIS](radio-and-ais.md) | RF parameters, which AIS messages the configuration maps to, how the buoy appears on receivers, channel access, range and battery estimates |
-| [Configuration](configuration.md) | Serial protocol, command set, password handling, byte-level map of the configuration block, manufacturer software, known issues in `rs109m.py` |
+| [Configuration](configuration.md) | Serial protocol, command set, password handling, byte-level map of the configuration block, manufacturer software, using the `rs109m` tool |
 | [Regulatory status](regulatory.md) | ITU (WRC-19, M.2135, M.585), CEPT ECC/DEC/(22)02, Norway, USA, and legal alternatives |
 | [Models and variants](models-and-variants.md) | Manufacturer, model family, resellers, differing specifications, manual versions |
 | [User's manual](users-manual.md) | Transcription of the printed leaflet that comes with the buoy |
 | [Open questions](open-questions.md) | What is still unknown, and how to test it safely |
+| [Audit, 13 December 2026](audit-2026-12-13.md) | Review of the configuration tool: bugs found and fixed, verification against the captures |
 | [Sources](sources.md) | All references used |
 
 ## Quick facts
@@ -36,7 +37,7 @@ These documents collect what is known about the device: what is inside it, what 
 | Runtime | More than 360 hours, more than 15 days at a 3-minute interval | Manual |
 | Size and weight | 330 × 74 × 65 mm, 336 g | Manual |
 | Sealing | IPX7 | Manual |
-| Configuration | Serial 115200 8N1 on the "Program" jack, default password 000000 (bypassable) | Logs, `rs109m.py` |
+| Configuration | Serial 115200 8N1 on the "Program" jack, default password 000000 (bypassable) | Logs, `rs109m` package |
 | On a receiver | Appears as a vessel, with battery voltage in a ship-dimension field | Analysis of the config block |
 
 ## Key findings
@@ -48,7 +49,6 @@ These documents collect what is known about the device: what is inside it, what 
 5. **The GPS must be switched off between fixes.** The GNSS module alone draws more power than the battery can supply on average over the claimed 360 hours. See the [power budget](hardware.md#power-budget-estimate).
 6. **The claimed 10 nm range is optimistic.** With the antenna about 1 m above the sea, the radio horizon is about 9 nm to a receiver antenna 10 m up, and a simple path-loss estimate gives 5–10 nm. See [Range](radio-and-ais.md#range-estimate).
 7. **Use is not permitted.** Fishing net markers are AMRD Group B. They belong on 160.900 MHz at no more than 100 mW e.i.r.p., not on the AIS channels. See [Regulatory status](regulatory.md).
-8. **`rs109m.py` has setter bugs.** Setting the unit model code ORs the new value into the old one, and lowering Reference A can leave old bits set (511 then 0 reads back as 384). See [Known issues](configuration.md#known-issues-in-rs109mpy).
 
 ## How sure is each statement?
 

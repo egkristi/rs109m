@@ -177,7 +177,7 @@ The dealer's programming cable ([photo](../images/programming_cable.jpg)) has a 
 | Chip type | 28 pins plus an external crystal fits a Prolific PL2303-type chip. Another user's cable enumerated as a CH341 serial converter, so cables vary | Inferred, other fork |
 | Pinout at the buoy | Not documented. The cable may carry one data line per barrel plug, with the sleeve as ground, but this is unverified | Unknown |
 
-`rs109m.py` toggles RTS after opening the port. A comment in the code says this follows the manufacturer's behaviour to wake or reset the device.
+The `rs109m` tool (`src/rs109m/device.py`) toggles RTS after opening the port. A comment in the code says this wakes or resets the device, as the manufacturer's software does.
 
 ## Charger
 

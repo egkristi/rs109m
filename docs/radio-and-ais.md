@@ -73,7 +73,7 @@ Regulators and navigators object exactly to this. The US NTIA noted that such de
 
 ### MMSI
 
-The MMSI is freely configurable (any 9-digit number). The default configuration in `rs109m.py` uses 109040173, whose leading digits 109 are not an allocated country code (MID). Whatever number a user enters is either invented or belongs to another station, for example the fishing vessel itself. Neither is a valid identity for a net marker, and a ship's MMSI on a net makes the net look like that ship. ITU-R M.585-9 reserves identities starting with 979 for AIS-based AMRD Group B devices, which must use 160.900 MHz and not the AIS channels. See [Regulatory status](regulatory.md).
+The MMSI is freely configurable (any 9-digit number). The factory default configuration (`DEFAULT_CONFIG` in the `rs109m` package) uses 109040173, whose leading digits 109 are not an allocated country code (MID). Whatever number a user enters is either invented or belongs to another station, for example the fishing vessel itself. Neither is a valid identity for a net marker, and a ship's MMSI on a net makes the net look like that ship. ITU-R M.585-9 reserves identities starting with 979 for AIS-based AMRD Group B devices, which must use 160.900 MHz and not the AIS channels. See [Regulatory status](regulatory.md).
 
 ## Channel access
 

@@ -34,12 +34,16 @@ Receiving AIS is legal and harmless. An RTL-SDR dongle with [AIS-catcher](https:
 | Question | How to check |
 |---|---|
 | Is the flash readable over SWD, or is read-out protection set? | Connect an ST-Link to the G/C/D/V pads and run OpenOCD with `target/stm32f1x.cfg`. Read the option bytes |
-| What is stored in the extended area (bytes 0x40–0xFE)? | `rs109m.py -E` on several units, compare the results |
+| What is stored in the extended area (bytes 0x40–0xFE)? | `rs109m -E` on several units, compare the results |
 | Can the buoy be reprogrammed for 160.900 MHz and 100 mW (AMRD Group B)? | Would need a firmware dump or new firmware. Even then the device would need conformity assessment before legal use |
 
 ## Configuration tool
 
-| Item | Status |
+The open items from the [audit of 13 December 2026](audit-2026-12-13.md#open-items) that need hardware:
+
+| Question | How to check |
 |---|---|
-| Fix the setter bugs listed in [Known issues](configuration.md#known-issues-in-rs109mpy) | Open |
-| Add round-trip tests for every field | Open |
+| What does the buoy transmit for a call sign shorter than 7 characters? (O3) | Program a short call sign and decode Message 24B with a receiver, RF contained |
+| Is the interval in `logs/rs013.txt` 7 or 10 minutes? (O3, O6) | Program byte 0 = `0x14`, time the transmissions |
+| Do `-E` reads and writes work as expected? (O3) | Read with `-E`, write the same block back, read again and compare |
+| Does the device accept a read right after a write in the same session? (O4) | Needed before the tool can verify writes automatically |
