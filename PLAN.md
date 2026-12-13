@@ -14,6 +14,8 @@ For every code change, follow the [definition of done](AGENTS.md#definition-of-d
 
 ### 1. Reject option combinations that silently skip work
 
+**Done:** `e40b69e`.
+
 `_run()` in [cli.py](src/rs109m/cli.py) returns early or ignores options:
 
 - `--setpass` or `--clearpass` without `-d` prints the default config and exits 0. No password is changed, and nothing says so.
@@ -37,6 +39,8 @@ A usable backup today needs a script: the CLI prints a decoded listing and a hex
 Document in README and [configuration.md](docs/configuration.md) that `-R -W` starts from the built-in defaults, not from the device, and that a 64-byte backup cannot restore bytes 64–254 after an extended (`-E`) write.
 
 ### 3. Decode the call sign without inventing or hiding characters
+
+**Done:** `0004f9f`. `@` at the end is treated as padding, as AIS uses it.
 
 The getter decodes all 48 bits of bytes 32–37, which is 8 six-bit groups, and then drops every character that isn't a letter or digit. Bytes 32–37 hold 7 characters (42 bits); the top 6 bits of byte 37 are spare.
 
