@@ -4,7 +4,7 @@ import pytest
 
 from rs109m import sixbit
 
-AIS_CHARSET = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
+AIS_CHARSET = sixbit.CHARSET
 
 
 def test_charset_maps_to_its_index() -> None:
@@ -37,3 +37,7 @@ def test_lower_case_is_upper_cased_and_non_ascii_dropped() -> None:
 
 def test_decode_empty() -> None:
     assert sixbit.decode(b"") == ""
+
+
+def test_charset_has_64_distinct_characters() -> None:
+    assert len(set(sixbit.CHARSET)) == 64

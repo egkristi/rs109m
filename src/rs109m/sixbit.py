@@ -11,6 +11,9 @@ The character set is the AIS one (ITU-R M.1371): values 0-31 stand for
 BITS = 6
 _MASK = (1 << BITS) - 1
 
+CHARSET = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
+"""The 64 AIS six-bit characters, in value order."""
+
 
 def encode(text: str) -> bytearray:
     """Pack ``text`` into six-bit AIS characters.

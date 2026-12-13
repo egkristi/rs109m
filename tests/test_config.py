@@ -1,6 +1,7 @@
 """Tests for the configuration memory model."""
 
 import itertools
+import re
 
 import pytest
 
@@ -228,7 +229,7 @@ def test_setting_vendor_id_prints_nothing(capsys: pytest.CaptureFixture[str]) ->
     assert capsys.readouterr() == ("", "")
 
 
-@pytest.mark.parametrize("vendor_id", ["A1B", "123", "9Z", "Z 9"])
+@pytest.mark.parametrize("vendor_id", ["A1B", "123", "9Z"])
 def test_vendor_ids_with_digits_and_spaces_round_trip(vendor_id: str) -> None:
     config = RS109Config()
     config.vendor_id = vendor_id
@@ -287,3 +288,37 @@ def test_name_with_non_ascii_bytes_can_be_read() -> None:
     data = bytearray(DEFAULT_CONFIG)
     data[5:25] = b"AB\xff\x80" + b" " * 16
     assert RS109Config(data).name == "AB\\xff\\x80"
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("name", "Bjørn", "name cannot contain 'ø'"),
+        ("name", "net`one{", "name cannot contain '`{'"),
+        ("name", "boat@home", "name cannot contain '@'"),
+        ("callsign", "LA-123", "call sign cannot contain '-'"),
+        ("callsign", "LA 123", "call sign cannot contain ' '"),
+        ("vendor_id", "A-B", "vendor ID cannot contain '-'"),
+        ("vendor_id", "ABCD", "vendor ID must be at most 3 characters"),
+    ],
+)
+def test_text_that_ais_cannot_send_is_rejected(field: str, value: str, message: str) -> None:
+    config = RS109Config()
+    before = bytes(config)
+    with pytest.raises(ValueError, match=re.escape(message)):
+        setattr(config, field, value)
+    assert bytes(config) == before
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "stored"),
+    [
+        ("name", "net-1 (test) #2", "NET-1 (TEST) #2"),
+        ("callsign", "la123", "LA123"),
+        ("vendor_id", "ab", "AB"),
+    ],
+)
+def test_text_is_upper_cased(field: str, value: str, stored: str) -> None:
+    config = RS109Config()
+    setattr(config, field, value)
+    assert getattr(config, field) == stored

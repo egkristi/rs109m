@@ -17,6 +17,8 @@ Byte(s)               Field
 ====================  ===========================================================
 """
 
+import string
+
 from rs109m import sixbit
 
 CONFIG_SIZE = 0x40
@@ -32,6 +34,11 @@ DEFAULT_CONFIG = bytes.fromhex(
 ) + b"\xff" * (240 - 42)
 """Factory default configuration."""
 
+NAME_CHARS = frozenset(sixbit.CHARSET) - {"@"}
+"""Characters allowed in the ship name: the AIS set, except "@" which means "not available"."""
+CODE_CHARS = frozenset(string.ascii_uppercase + string.digits)
+"""Characters allowed in the call sign and vendor ID."""
+
 MIN_INTERVAL = 30
 MAX_INTERVAL = 600
 INTERVAL_STEP = 30
@@ -40,6 +47,7 @@ NAME_SLICE = slice(5, 25)
 NAME_LENGTH = 20
 CALLSIGN_SLICE = slice(32, 38)
 CALLSIGN_LENGTH = 7
+VENDOR_ID_LENGTH = 3
 
 MAX_MMSI = 999_999_999
 MAX_SHIP_TYPE = 255
@@ -100,11 +108,8 @@ class RS109Config:
 
     @name.setter
     def name(self, name: str) -> None:
-        safe = name.encode("ascii", "ignore").decode().upper()
-        if len(safe) > NAME_LENGTH:
-            msg = f"name must be at most {NAME_LENGTH} characters"
-            raise ValueError(msg)
-        self._data[NAME_SLICE] = safe.ljust(NAME_LENGTH, " ").encode("ascii")
+        name = _check_text("name", name, NAME_LENGTH, NAME_CHARS)
+        self._data[NAME_SLICE] = name.ljust(NAME_LENGTH, " ").encode("ascii")
 
     @property
     def serial_number(self) -> int:
@@ -147,8 +152,8 @@ class RS109Config:
 
     @vendor_id.setter
     def vendor_id(self, vendor_id: str) -> None:
-        safe = vendor_id.encode("ascii", "ignore").decode().upper().ljust(3, " ")[:3]
-        first, second, third = (ord(char) & 0x3F for char in safe)
+        vendor_id = _check_text("vendor ID", vendor_id, VENDOR_ID_LENGTH, CODE_CHARS)
+        first, second, third = (ord(char) & 0x3F for char in vendor_id.ljust(VENDOR_ID_LENGTH))
         self._data[28] = third | ((second << 6) & 0xFF)
         self._data[29] = (second >> 2) | ((first << 4) & 0xFF)
         self._data[30] = (self._data[30] & ~0x03) | (first >> 4)
@@ -176,12 +181,9 @@ class RS109Config:
         signs are padded with spaces at the end, so each character keeps its
         position and the field keeps its size.
         """
-        safe = "".join(c for c in callsign.upper() if c.isascii() and c.isalnum())
-        if len(safe) > CALLSIGN_LENGTH:
-            msg = f"call sign must be at most {CALLSIGN_LENGTH} characters"
-            raise ValueError(msg)
-        if safe:
-            self._data[CALLSIGN_SLICE] = sixbit.encode(safe.ljust(CALLSIGN_LENGTH)[::-1])
+        callsign = _check_text("call sign", callsign, CALLSIGN_LENGTH, CODE_CHARS)
+        if callsign:
+            self._data[CALLSIGN_SLICE] = sixbit.encode(callsign.ljust(CALLSIGN_LENGTH)[::-1])
         else:
             self._data[CALLSIGN_SLICE] = b"\xff" * 6
 
@@ -227,6 +229,18 @@ class RS109Config:
     def ref_d(self, value: int) -> None:
         value = _check_range("reference D", value, MAX_REF_CD)
         self._data[41] = (self._data[41] & ~0x3F) | value
+
+
+def _check_text(field: str, text: str, max_length: int, allowed: frozenset[str]) -> str:
+    """Return ``text`` upper-cased, or raise ValueError if it does not fit the field."""
+    invalid = sorted({char for char in text if char.upper() not in allowed})
+    if invalid:
+        msg = f"{field} cannot contain {''.join(invalid)!r}"
+        raise ValueError(msg)
+    if len(text) > max_length:
+        msg = f"{field} must be at most {max_length} characters"
+        raise ValueError(msg)
+    return text.upper()
 
 
 def _check_range(field: str, value: int, maximum: int) -> int:
