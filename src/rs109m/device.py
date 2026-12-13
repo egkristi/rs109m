@@ -24,7 +24,7 @@ import serial
 
 BAUDRATE = 115200
 PASSWORD_LENGTH = 6
-DEFAULT_PASSWORD = "000000"
+DEFAULT_PASSWORD = "000000"  # noqa: S105 (the documented factory default, not a secret)
 DEFAULT_RETRIES = 3
 
 _ACK = b"\x95\x20"
@@ -107,9 +107,7 @@ class RS109Device:
     def set_password(self, current: str | None, new: str) -> None:
         """Change the password; ``None`` means the current one is the default."""
         request = (
-            bytes([0x59, 0x03, 0x42, PASSWORD_LENGTH])
-            + pad_password(current)
-            + pad_password(new)
+            bytes([0x59, 0x03, 0x42, PASSWORD_LENGTH]) + pad_password(current) + pad_password(new)
         )
         if self._command(request, _ACK) is None:
             msg = "the device refused the new password (wrong current password? use -P)"

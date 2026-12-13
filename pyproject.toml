@@ -34,8 +34,11 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+    "types-pyserial>=3.5.0.20261206",
 ]
 
 [tool.pytest.ini_options]
@@ -60,3 +63,40 @@ source = ["rs109m"]
 [tool.coverage.report]
 fail_under = 100
 show_missing = true
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # trailing commas are the formatter's job
+    "CPY001", # no licence or copyright header chosen yet: the copyright holder's decision
+    "D203",   # conflicts with D211 (no blank line before class docstring)
+    "D213",   # conflicts with D212 (summary on the first docstring line)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/rs109m/cli.py" = ["T201"] # the CLI is the one place that prints
+"tests/**" = [
+    "S101",    # pytest uses assert
+    "PLR2004", # expected values are literals by design
+    "SLF001",  # tests may reach into private state
+    "FBT001",  # boolean parametrize arguments
+    "D1",      # test names and fakes are self-describing; docstrings are optional
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+warn_unreachable = true
+enable_error_code = [
+    "deprecated",
+    "ignore-without-code",
+    "possibly-undefined",
+    "redundant-expr",
+    "truthy-bool",
+]

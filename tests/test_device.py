@@ -1,7 +1,6 @@
 """Tests for the serial protocol, against an in-memory buoy."""
 
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 import serial
@@ -109,13 +108,10 @@ def test_clear_password_failure(buoy: FakeBuoy) -> None:
 class RecordingSerial:
     """Stands in for serial.Serial and records how open_port configures it."""
 
-    instances: list["RecordingSerial"] = []  # noqa: RUF012
-
     def __init__(self) -> None:
-        self.events: list[tuple[str, Any]] = []
-        RecordingSerial.instances.append(self)
+        self.events: list[tuple[str, object]] = []
 
-    def __setattr__(self, name: str, value: Any) -> None:
+    def __setattr__(self, name: str, value: object) -> None:
         if name != "events":
             self.events.append(("set", (name, value)))
         object.__setattr__(self, name, value)
@@ -132,7 +128,6 @@ class RecordingSerial:
 
 
 def test_open_port_configures_the_port(monkeypatch: pytest.MonkeyPatch) -> None:
-    RecordingSerial.instances.clear()
     monkeypatch.setattr(serial, "Serial", RecordingSerial)
     port = device.open_port("/dev/ttyUSB0")
     assert isinstance(port, RecordingSerial)
@@ -156,7 +151,10 @@ def test_open_port_configures_the_port(monkeypatch: pytest.MonkeyPatch) -> None:
     ("error", "hint"),
     [
         (serial.SerialException(2, "could not open port /dev/x: [Errno 2] No such file"), False),
-        (serial.SerialException(13, "could not open port /dev/x: [Errno 13] Permission denied"), True),
+        (
+            serial.SerialException(13, "could not open port /dev/x: [Errno 13] Permission denied"),
+            True,
+        ),
     ],
 )
 def test_open_port_reports_errors(
@@ -167,13 +165,15 @@ def test_open_port_reports_errors(
             raise error
 
     monkeypatch.setattr(serial, "Serial", FailingSerial)
-    with pytest.raises(DeviceError, match="^could not open port /dev/x") as excinfo:
+    with pytest.raises(DeviceError, match=r"^could not open port /dev/x") as excinfo:
         device.open_port("/dev/x")
     assert ("dialout" in str(excinfo.value)) is hint
     assert excinfo.value.__cause__ is error
 
 
-def test_serial_errors_during_a_command_become_device_errors(buoy: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_serial_errors_during_a_command_become_device_errors(
+    buoy: FakeBuoy, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def unplugged(_data: bytes) -> int:
         msg = "device reports readiness to read but returned no data"
         raise serial.SerialException(msg)
@@ -190,5 +190,5 @@ def test_open_port_error_without_errno(monkeypatch: pytest.MonkeyPatch) -> None:
             raise serial.SerialException(msg)
 
     monkeypatch.setattr(serial, "Serial", FailingSerial)
-    with pytest.raises(DeviceError, match="^Port must be configured"):
+    with pytest.raises(DeviceError, match=r"^Port must be configured"):
         device.open_port("")

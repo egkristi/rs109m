@@ -129,7 +129,9 @@ def test_numeric_field_round_trips_without_touching_others(
     assert snapshot(config) == {**before, field: value}
 
 
-@pytest.mark.parametrize(("first", "second"), list(itertools.permutations(["ref_a", "ref_b", "ref_c", "ref_d"], 2)))
+@pytest.mark.parametrize(
+    ("first", "second"), list(itertools.permutations(["ref_a", "ref_b", "ref_c", "ref_d"], 2))
+)
 def test_packed_reference_fields_are_independent(first: str, second: str) -> None:
     config = RS109Config()
     setattr(config, first, NUMERIC_FIELDS[first])

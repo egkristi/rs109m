@@ -121,8 +121,10 @@ def format_config(config: RS109Config, length: int) -> str:
             f"  VendorID: {config.vendor_id}",
             f"  UnitModel: {config.unit_model}",
             f"  UnitSerial: {config.serial_number} (may be battery level % on some buoys)",
-            f"  Reference point A (m): {config.ref_a} "
-            f"(may be battery voltage {config.ref_a / 10:.1f}V on some buoys)",
+            (
+                f"  Reference point A (m): {config.ref_a} "
+                f"(may be battery voltage {config.ref_a / 10:.1f}V on some buoys)"
+            ),
             f"  Reference point B (m): {config.ref_b}",
             f"  Reference point C (m): {config.ref_c}",
             f"  Reference point D (m): {config.ref_d}",

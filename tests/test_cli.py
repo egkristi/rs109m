@@ -35,7 +35,7 @@ def run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int | str | Non
 
 
 def test_offline_shows_default_config(capsys: pytest.CaptureFixture[str]) -> None:
-    code, out, err = run(capsys)
+    code, out, _ = run(capsys)
     assert code == 0
     assert out.startswith("Operating on default config:\n\n  MMSI: 109040173\n")
     assert "  Callsign: BO12345\n" in out
@@ -44,7 +44,7 @@ def test_offline_shows_default_config(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_offline_applies_options(capsys: pytest.CaptureFixture[str]) -> None:
-    code, out, err = run(
+    code, out, _ = run(
         capsys, "-m", "257123456", "-n", "net one", "-i", "60", "-t", "37", "-c", "LA1234B",
         "-u", "4", "-s", "1000", "-A", "300", "-B", "200", "-C", "30", "-D", "20",
     )  # fmt: skip
@@ -73,7 +73,7 @@ def test_extended_prints_all_bytes(capsys: pytest.CaptureFixture[str]) -> None:
 def test_extended_write_without_read_sends_a_full_block(
     capsys: pytest.CaptureFixture[str], connect: FakeBuoy
 ) -> None:
-    code, out, err = run(capsys, "-d", "/dev/ttyUSB9", "-E", "-R", "-W")
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9", "-E", "-R", "-W")
     assert code == 0, out
     write = connect.received[-1]
     assert write[:2] == b"\x55\xff"
@@ -88,7 +88,7 @@ def test_write_needs_a_device(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_reads_config_from_device(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
-    code, out, err = run(capsys, "-d", "/dev/ttyUSB9")
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9")
     assert code == 0
     assert connect.port_name == "/dev/ttyUSB9"
     assert "  Name: BLAH\n" in out
@@ -98,7 +98,7 @@ def test_reads_config_from_device(capsys: pytest.CaptureFixture[str], connect: F
 
 
 def test_writes_changes_to_device(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
-    code, out, err = run(capsys, "-d", "/dev/ttyUSB9", "-m", "257123456", "-W")
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9", "-m", "257123456", "-W")
     assert code == 0
     assert out.endswith("Config written successfully!\n")
     expected = bytearray(LOGGED_CONFIG)
@@ -106,15 +106,19 @@ def test_writes_changes_to_device(capsys: pytest.CaptureFixture[str], connect: F
     assert connect.memory[:0x40] == expected
 
 
-def test_noread_writes_default_config(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+def test_noread_writes_default_config(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy
+) -> None:
     code, _, _ = run(capsys, "-d", "/dev/ttyUSB9", "-R", "-W")
     assert code == 0
     assert b"\x51" not in b"".join(request[:1] for request in connect.received)
     assert connect.memory[5:14] == b"109040173"
 
 
-def test_write_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
-    original = connect._respond  # noqa: SLF001
+def test_write_failure(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = connect._respond
     monkeypatch.setattr(connect, "_respond", lambda r: b"" if r[0] == 0x55 else original(r))
     code, out, err = run(capsys, "-d", "/dev/ttyUSB9", "-W")
     assert code == 1
@@ -122,8 +126,10 @@ def test_write_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy, mo
     assert err == "rs109m: error: the device did not confirm the write\n"
 
 
-def test_read_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
-    original = connect._respond  # noqa: SLF001
+def test_read_failure(
+    capsys: pytest.CaptureFixture[str], connect: FakeBuoy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = connect._respond
     monkeypatch.setattr(connect, "_respond", lambda r: b"" if r[0] == 0x51 else original(r))
     code, out, err = run(capsys, "-d", "/dev/ttyUSB9")
     assert code == 1
@@ -141,7 +147,7 @@ def test_login_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) ->
 
 
 def test_set_password(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
-    code, out, err = run(capsys, "-d", "/dev/ttyUSB9", "--setpass", "123456")
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9", "--setpass", "123456")
     assert code == 0
     assert out == "Password set successfully!\n"
     assert connect.password == b"123456"
@@ -149,7 +155,7 @@ def test_set_password(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> 
 
 def test_clear_password(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
     connect.password = b"123456"
-    code, out, err = run(capsys, "-d", "/dev/ttyUSB9", "-P", "123456", "--clearpass")
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9", "-P", "123456", "--clearpass")
     assert code == 0
     assert out == "Password cleared successfully!\n"
     assert connect.password == b"000000"
@@ -186,15 +192,20 @@ def test_python_dash_m(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFi
     assert "  MMSI: 42\n" in capsys.readouterr().out
 
 
-def test_reads_unprogrammed_device(capsys: pytest.CaptureFixture[str], make_buoy: Callable[..., FakeBuoy], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_reads_unprogrammed_device(
+    capsys: pytest.CaptureFixture[str],
+    make_buoy: Callable[..., FakeBuoy],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     blank = make_buoy(memory=b"\xff" * 0xFF)
     monkeypatch.setattr(cli, "open_port", lambda _device: blank)
-    code, out, err = run(capsys, "-d", "/dev/ttyUSB9")
+    code, out, _ = run(capsys, "-d", "/dev/ttyUSB9")
     assert code == 0
     assert "  Name: " + "\\xff" * 20 + "\n" in out
 
 
-def test_set_password_failure(capsys: pytest.CaptureFixture[str], connect: FakeBuoy) -> None:
+@pytest.mark.usefixtures("connect")
+def test_set_password_failure(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, err = run(capsys, "-d", "/dev/ttyUSB9", "-P", "111111", "--setpass", "222222")
     assert code == 1
     assert out == ""
@@ -212,10 +223,15 @@ def test_port_error_is_reported(
     code, out, err = run(capsys, "-d", "/dev/ttyUSB9")
     assert code == 1
     assert out == ""
-    assert err == "rs109m: error: could not open port /dev/ttyUSB9: [Errno 2] No such file or directory\n"
+    assert (
+        err
+        == "rs109m: error: could not open port /dev/ttyUSB9: [Errno 2] No such file or directory\n"
+    )
 
 
-def test_interrupt_exits_quietly(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_interrupt_exits_quietly(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     def interrupt(_device: str) -> FakeBuoy:
         raise KeyboardInterrupt
 
