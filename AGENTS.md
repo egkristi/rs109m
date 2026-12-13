@@ -14,7 +14,8 @@ The `rs109m` package is a command-line tool and library that reads and writes th
 | `src/rs109m/cli.py` | The `rs109m` command (`main()` validates and reports errors, `_run()` does the work) |
 | `tests/` | pytest suite; `tests/fakes.py` holds `FakeBuoy`, an in-memory device, and a real captured config |
 | `logs/` | Serial captures from the manufacturer's software. Reference data: never edit |
-| `docs/` | Audit reports |
+| `docs/README.md` | Transcription of the printed user's manual. Reproduced as printed, spelling included: change only its "Remarks" section |
+| `docs/audit-*.md` | Audit reports |
 | `datasheets/`, `images/`, `default-config.txt` | Hardware documentation |
 | `.github/` | CI workflow and Dependabot configuration |
 

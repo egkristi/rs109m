@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Installable Python package with an `rs109m` command and `python -m rs109m`;
   `RS109Config`, `RS109Device` and `open_port` can be used as a library.
 - `--version` option.
+- A transcription of the printed user's manual in `docs/README.md`.
 - Test suite (pytest, 100% branch coverage) built on an in-memory buoy and on
   configs captured from real devices.
 - Ruff formatting and linting, strict mypy, GitHub Actions CI on Linux, Windows
