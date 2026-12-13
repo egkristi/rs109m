@@ -129,6 +129,38 @@ def test_numeric_field_round_trips_without_touching_others(
     assert snapshot(config) == {**before, field: value}
 
 
+@pytest.mark.parametrize(("field", "maximum"), NUMERIC_FIELDS.items())
+@pytest.mark.parametrize("fraction", [0, 0.25, 0.5])
+def test_numeric_field_replaces_its_old_value_without_touching_others(
+    field: str, maximum: int, fraction: float
+) -> None:
+    # Start with every field at its maximum, so a setter that leaves its own
+    # old bits behind, or clears a neighbour's bits, changes what is read back.
+    config = RS109Config()
+    for name, top in NUMERIC_FIELDS.items():
+        setattr(config, name, top)
+    before = snapshot(config)
+    value = int(maximum * fraction)
+    setattr(config, field, value)
+    assert snapshot(config) == {**before, field: value}
+
+
+@pytest.mark.parametrize(
+    ("field", "first", "second"),
+    [
+        ("unit_model", 5, 3),  # the old script read back 7 (audit F03)
+        ("ref_a", 511, 0),  # the old script read back 384 (audit F04)
+    ],
+)
+def test_setting_a_field_twice_keeps_only_the_second_value(
+    field: str, first: int, second: int
+) -> None:
+    config = RS109Config()
+    setattr(config, field, first)
+    setattr(config, field, second)
+    assert getattr(config, field) == second
+
+
 @pytest.mark.parametrize(
     ("first", "second"), list(itertools.permutations(["ref_a", "ref_b", "ref_c", "ref_d"], 2))
 )
