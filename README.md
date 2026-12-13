@@ -79,6 +79,31 @@ options:
   --version             show program's version number and exit
 ```
 
+The configuration is printed on stdout and errors on stderr, so `rs109m -d /dev/ttyUSB0 > backup.txt` saves a clean copy of the current config. Read the config and keep such a backup before writing anything with `-W`.
+
+Exit status: `0` success, `1` serial port or device failure, `2` invalid command-line input (nothing is sent to the device), `130` interrupted.
+
+The buoy only accepts a login within a few seconds of power-up. If you get "login failed", start the command and then switch the buoy on.
+
+### Python API
+
+The package can also be used as a library:
+
+```python
+from rs109m import RS109Config, RS109Device, open_port
+
+port = open_port("/dev/ttyUSB0")
+device = RS109Device(port)
+device.login()
+config = RS109Config(device.read_config(0x40))
+print(config.mmsi, config.name, config.callsign)
+port.close()
+```
+
+### Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, the quality checks and the git workflow. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Internals
 
 Unscrewing the cap gives access to on/off switch (a magnet which acts on a reed relais) and the charging and programming connectors:
