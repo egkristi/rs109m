@@ -201,7 +201,7 @@ class RS109_config:
         return (self._config[39] >> 5) | ((self.config[38] & ((1<<6) -1)) << 3)
 
     def set_refa(self, a):
-        if int(a) > (1<<9):
+        if int(a) > (1<<9) -1:
             raise ValueError("Reference a must be <= 511")
         if int(a) < 0:
             raise ValueError("Reference a must be >= 0")
@@ -215,7 +215,7 @@ class RS109_config:
         return (self._config[40] >> 4) | ((self._config[39] & ((1<<5) -1)) << 4)
 
     def set_refb(self, b):
-        if int(b) > (1<<9):
+        if int(b) > (1<<9) -1:
             raise ValueError("Reference b must be <= 511")
         if int(b) < 0:
             raise ValueError("Reference b must be >= 0")
@@ -228,7 +228,7 @@ class RS109_config:
         return (self._config[41] >> 6) | ((self._config[40] & ((1<<4) -1)) << 2)
 
     def set_refc(self, c):
-        if int(c) > (1<<6):
+        if int(c) > (1<<6) -1:
             raise ValueError("Reference c must be <= 63")
         if int(c) < 0:
             raise ValueError("Reference c must be >= 0")
@@ -241,7 +241,7 @@ class RS109_config:
         return self._config[41] & ((1<<6) -1)
 
     def set_refd(self, d):
-        if int(d) > (1<<6):
+        if int(d) > (1<<6) -1:
             raise ValueError("Reference d must be <= 63")
         if int(d) < 0:
             raise ValueError("Reference d must be >= 0")
