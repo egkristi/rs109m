@@ -39,7 +39,7 @@ def test_wrong_password_falls_back_to_blank_login(buoy: FakeBuoy) -> None:
 
 def test_login_fails_when_device_never_answers(buoy: FakeBuoy) -> None:
     buoy.ignore_commands = 100
-    with pytest.raises(DeviceError, match="Could not initialize"):
+    with pytest.raises(DeviceError, match="login failed"):
         RS109Device(buoy).login("123456")
     assert len(buoy.received) == 6
 
@@ -65,7 +65,7 @@ def test_read_config(buoy: FakeBuoy, length: int) -> None:
 
 def test_read_config_rejects_short_reply(buoy: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(buoy, "_respond", lambda _request: b"\x25\x40" + LOGGED_CONFIG[:10])
-    with pytest.raises(DeviceError, match="Could not read config"):
+    with pytest.raises(DeviceError, match="could not read the config"):
         RS109Device(buoy).read_config(0x40)
 
 
@@ -78,7 +78,7 @@ def test_write_config(buoy: FakeBuoy) -> None:
 
 def test_write_config_failure(buoy: FakeBuoy) -> None:
     buoy.ignore_commands = 3
-    with pytest.raises(DeviceError, match="Write failed"):
+    with pytest.raises(DeviceError, match="did not confirm the write"):
         RS109Device(buoy).write_config(bytes(0x40))
 
 
@@ -89,7 +89,7 @@ def test_set_password(buoy: FakeBuoy) -> None:
 
 
 def test_set_password_with_wrong_current_password(buoy: FakeBuoy) -> None:
-    with pytest.raises(DeviceError, match="Set password failed"):
+    with pytest.raises(DeviceError, match="refused the new password"):
         RS109Device(buoy).set_password("111111", "222222")
     assert buoy.password == b"000000"
 
@@ -102,7 +102,7 @@ def test_clear_password(make_buoy: Callable[..., FakeBuoy]) -> None:
 
 
 def test_clear_password_failure(buoy: FakeBuoy) -> None:
-    with pytest.raises(DeviceError, match="Clear password failed"):
+    with pytest.raises(DeviceError, match="refused to clear the password"):
         RS109Device(buoy).clear_password("123456")
 
 
@@ -122,6 +122,9 @@ class RecordingSerial:
 
     def open(self) -> None:
         self.events.append(("open", None))
+
+    def close(self) -> None:
+        self.events.append(("close", None))
 
     def read(self, size: int = 1) -> bytes:
         self.events.append(("read", size))
@@ -147,3 +150,45 @@ def test_open_port_configures_the_port(monkeypatch: pytest.MonkeyPatch) -> None:
         ("read", 0xFFFF),
         ("set", ("timeout", 3)),
     ]
+
+
+@pytest.mark.parametrize(
+    ("error", "hint"),
+    [
+        (serial.SerialException(2, "could not open port /dev/x: [Errno 2] No such file"), False),
+        (serial.SerialException(13, "could not open port /dev/x: [Errno 13] Permission denied"), True),
+    ],
+)
+def test_open_port_reports_errors(
+    monkeypatch: pytest.MonkeyPatch, error: serial.SerialException, hint: bool
+) -> None:
+    class FailingSerial(RecordingSerial):
+        def open(self) -> None:
+            raise error
+
+    monkeypatch.setattr(serial, "Serial", FailingSerial)
+    with pytest.raises(DeviceError, match="^could not open port /dev/x") as excinfo:
+        device.open_port("/dev/x")
+    assert ("dialout" in str(excinfo.value)) is hint
+    assert excinfo.value.__cause__ is error
+
+
+def test_serial_errors_during_a_command_become_device_errors(buoy: FakeBuoy, monkeypatch: pytest.MonkeyPatch) -> None:
+    def unplugged(_data: bytes) -> int:
+        msg = "device reports readiness to read but returned no data"
+        raise serial.SerialException(msg)
+
+    monkeypatch.setattr(buoy, "write", unplugged)
+    with pytest.raises(DeviceError, match="serial port error: device reports readiness"):
+        RS109Device(buoy).login()
+
+
+def test_open_port_error_without_errno(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FailingSerial(RecordingSerial):
+        def open(self) -> None:
+            msg = "Port must be configured before it can be used."
+            raise serial.SerialException(msg)
+
+    monkeypatch.setattr(serial, "Serial", FailingSerial)
+    with pytest.raises(DeviceError, match="^Port must be configured"):
+        device.open_port("")

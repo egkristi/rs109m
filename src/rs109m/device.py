@@ -17,6 +17,7 @@ Write config     ``55 <n> <data>``                            ``75 <n>``
 A login with a zero-length password is accepted even when a password is set.
 """
 
+import errno
 from typing import Protocol
 
 import serial
@@ -31,7 +32,7 @@ _BLANK_LOGIN = bytes([0x59, 0x01, 0x42, 0x00])
 
 
 class DeviceError(Exception):
-    """The device did not acknowledge a command."""
+    """The serial port failed, or the device did not acknowledge a command."""
 
 
 class SerialPort(Protocol):
@@ -68,12 +69,16 @@ class RS109Device:
         Returns the reply followed by ``extra`` further bytes, or ``None`` if
         every attempt failed.
         """
-        for _ in range(self._retries):
-            self._port.reset_input_buffer()
-            self._port.write(request)
-            response = self._port.read(len(reply))
-            if response == reply:
-                return response + self._port.read(extra) if extra else response
+        try:
+            for _ in range(self._retries):
+                self._port.reset_input_buffer()
+                self._port.write(request)
+                response = self._port.read(len(reply))
+                if response == reply:
+                    return response + self._port.read(extra) if extra else response
+        except serial.SerialException as error:
+            msg = f"serial port error: {error}"
+            raise DeviceError(msg) from error
         return None
 
     def login(self, password: str | None = None) -> None:
@@ -86,14 +91,17 @@ class RS109Device:
             return
         if password is not None and self._command(_BLANK_LOGIN, _ACK) is not None:
             return
-        msg = "Could not initialize with password."
+        msg = (
+            "login failed: no answer from the device "
+            "(it only accepts a login within a few seconds of power-up)"
+        )
         raise DeviceError(msg)
 
     def clear_password(self, current: str | None) -> None:
         """Remove the password; ``None`` means the default ``000000``."""
         request = bytes([0x59, 0x02, 0x42, PASSWORD_LENGTH]) + pad_password(current)
         if self._command(request, _ACK) is None:
-            msg = "Clear password failed."
+            msg = "the device refused to clear the password (wrong current password? use -P)"
             raise DeviceError(msg)
 
     def set_password(self, current: str | None, new: str) -> None:
@@ -104,14 +112,14 @@ class RS109Device:
             + pad_password(new)
         )
         if self._command(request, _ACK) is None:
-            msg = "Set password failed."
+            msg = "the device refused the new password (wrong current password? use -P)"
             raise DeviceError(msg)
 
     def read_config(self, length: int) -> bytes:
         """Read the first ``length`` bytes of the configuration."""
         response = self._command(bytes([0x51, length]), bytes([0x25, length]), extra=length)
         if response is None or len(response) != 2 + length:
-            msg = "Could not read config from device"
+            msg = "could not read the config from the device"
             raise DeviceError(msg)
         return response[2:]
 
@@ -119,7 +127,7 @@ class RS109Device:
         """Write ``data`` to the start of the configuration."""
         length = len(data)
         if self._command(bytes([0x55, length]) + data, bytes([0x75, length])) is None:
-            msg = "Write failed"
+            msg = "the device did not confirm the write"
             raise DeviceError(msg)
 
 
@@ -133,14 +141,24 @@ def open_port(device: str) -> serial.Serial:
     port.stopbits = serial.STOPBITS_ONE
     port.timeout = 1
     port.write_timeout = 3
-    port.open()
+    try:
+        port.open()
 
-    # Toggle RTS to wake or reset the device, as the manufacturer's software
-    # does. Usually the line is hard-wired, so this is for good measure.
-    port.rts = False
-    port.rts = True
+        # Toggle RTS to wake or reset the device, as the manufacturer's
+        # software does. Usually the line is hard-wired, so this is for good
+        # measure.
+        port.rts = False
+        port.rts = True
 
-    # Draining input until a timeout makes the following login more reliable.
-    port.read(0xFFFF)
+        # Draining input until a timeout makes the following login more
+        # reliable.
+        port.read(0xFFFF)
+    except serial.SerialException as error:
+        port.close()
+        # pyserial puts its full message in strerror; str() would repeat the errno.
+        msg = error.strerror or str(error)
+        if error.errno == errno.EACCES:
+            msg += " (on Linux, add yourself to the dialout group: sudo usermod -aG dialout $USER)"
+        raise DeviceError(msg) from error
     port.timeout = 3
     return port
