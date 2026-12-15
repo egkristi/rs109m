@@ -168,9 +168,9 @@ From the manual:
 
 ## Length fix: disabling the battery sense
 
-Not done on this repository's buoy. Described here so it can be done later.
+Not tested by the authors of this documentation. Described here so it can be done later.
 
-**The problem.** The firmware writes a battery reading into reference A (dimension to bow) after power-up and transmits it. Receivers show the length as A + B, so the buoy appears 70–100 m long whatever is configured. On one unit, NAIS showed 100 m on the charger and on battery (see the [device note](ANALYSIS-20261213-143851.md#on-air-results)). No configuration setting changes this, and the firmware cannot be read out to patch it ([speters/rs109m #4, #12](sources.md#other-analyses-of-the-device)).
+**The problem.** The firmware writes a battery reading into reference A (dimension to bow) after power-up and transmits it. Receivers show the length as A + B, so the buoy appears 70–100 m long whatever is configured. One unit showed 100 m on the charger and on battery (see [Observed on the air](radio-and-ais.md#observed-on-the-air)). No configuration setting changes this, and the firmware cannot be read out to patch it ([speters/rs109m #4, #12](sources.md#other-analyses-of-the-device)).
 
 **The mod** (reported by the upstream author and three owners in issue #4, not tested here). The battery reaches the MCU's ADC pin (PB1, pin 19) through a two-resistor divider: one resistor from the battery side to the pin, one from the pin to ground. Remove only the battery-side resistor. The remaining resistor then pulls the pin to 0 V, the firmware measures 0, and reference A becomes 0.
 
@@ -198,6 +198,25 @@ Not done on this repository's buoy. Described here so it can be done later.
 A trimmer potentiometer in place of the divider could fake a fixed A, but the value drifts with temperature and supply, so the upstream author's simpler advice is to remove the one resistor.
 
 This fixes only the length. The buoy is still not type-approved and still reports a fixed navigational status (see [Regulatory status](regulatory.md)).
+
+### Firmware options for the length
+
+Researched in December 2026 as an alternative to the resistor fix. Nothing was tried on hardware.
+
+- **No firmware is available.** Neither the maker nor the known projects ([sources](sources.md#other-analyses-of-the-device)) have published source code or a binary.
+- **The flash is probably read-protected.** The MCU has SWD pads (G, C, D, V), but the upstream author found read-out protection set on his unit ([speters/rs109m #12](https://github.com/speters/rs109m/issues/12)). On the STM32F1, removing the protection mass-erases the flash, so the original firmware is lost (ST PM0075). Whether a unit is protected can be checked without changing anything, by reading the option bytes with an ST-Link.
+- **Patching** the reference A behaviour is possible only if the flash turns out readable. It would still be reverse-engineering work on an undocumented binary.
+- **Replacement firmware** is possible in principle. [MAIANA](https://github.com/peterantypas/maiana), an open-source AIS transponder, uses the same Si446x radio family. But it means mapping the whole board (radio, PA, GNSS, LEDs, programming port) and writing AIS transmission and slot handling. The buoy has no receive path, so it cannot listen before transmitting. Months of work, and the result would still not be type-approved.
+
+| Option | Fixes the length | Effort | Risk |
+|---|---|---|---|
+| Check the read-out protection (read only) | No, decides whether patching is possible | Small | None if only read |
+| Patch the firmware, if readable | Yes | Large | Medium |
+| Replacement firmware | Yes | Very large | Original firmware erased |
+| [Resistor fix](#length-fix-disabling-the-battery-sense) | Yes | Small | Low, reversible |
+| Type-approved Class B transponder | Yes, and legal | Purchase | None |
+
+Conclusion: the resistor fix is the practical route and a Class B transponder the proper one. Firmware work is worth considering only if the read-out check finds the flash unprotected.
 
 ## Programming cable
 

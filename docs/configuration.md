@@ -78,7 +78,7 @@ Some units overwrite configured values with battery data:
 - **Reference A**: battery voltage in 0.1 V units (for example 74 = 7.4 V).
 - **Serial number**: battery level in % on other variants.
 
-On these units the transmitted value is presumably the battery data, whatever is configured. Which variant a buoy is can only be seen by receiving its messages. One RS-109M overwrote Reference A with 100 and transmitted it, on the charger and on battery, with unit model 0 and 1 (observed; see the [device note](ANALYSIS-20261213-143851.md#on-air-results)).
+On these units the transmitted value is presumably the battery data, whatever is configured. Which variant a buoy is can only be seen by receiving its messages. One RS-109M overwrote Reference A with 100 and transmitted it, on the charger and on battery, with unit model 0 and 1 (observed; see [Observed on hardware](#observed-on-hardware) and [Observed on the air](radio-and-ais.md#observed-on-the-air)).
 
 ### Extended area
 
@@ -100,6 +100,22 @@ Decoded with the `rs109m` package:
 | Reference A / B / C / D | 69 / 0 / 0 / 0 | 69 / 10 / 2 / 2 |
 
 The manufacturer's software shows the same defaults (call sign BO12345, vendor ID "RS", serial 1), and a TX Timer of 2 minutes. "RS" likely stands for the manufacturer, Risen (see [Models and variants](models-and-variants.md)). A Reference A of 69 equals 6.9 V on units that report voltage there.
+
+### Observed on hardware
+
+Results from one unit (December 2026), configured with the `rs109m` tool through a CH340 USB serial adapter:
+
+| Observation | Basis |
+|---|---|
+| The unit arrived with the factory default configuration except the MMSI and name: an MMSI in Ireland's MID range (250…), with the name set to the same number as text. It was not assigned to the buyer, so a new buoy may transmit someone else's MMSI until it is reconfigured | Observed |
+| The buoy accepts a login only within a few seconds of power-up. Started before switching on, the tool logged in each time | Observed |
+| With a low battery and no charger (green LED flashing slowly), the buoy did not answer a login, including right after power-up | Observed, once |
+| The 255-byte read (`-E`) works. Its first 64 bytes equal the 64-byte read | Observed |
+| A 64-byte write is confirmed with `75 40`. A read straight after it, in the same session, returns the written bytes | Observed |
+| The written configuration survives a power cycle | Observed |
+| Reference A (bytes 38–39) is live: 0 straight after power-up, then a value the buoy writes itself about a second later (100 on this unit, on the charger and on battery). Every other byte stays as written | Observed |
+| Setting the unit model to 1 changed only byte 27, and did not change what the buoy writes into reference A or transmits as the length | Observed |
+| Extended (`-E`) writes | Not tested |
 
 ## Manufacturer software
 
