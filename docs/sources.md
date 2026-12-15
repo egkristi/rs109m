@@ -37,6 +37,8 @@ Retrieved December 2026 unless noted.
 - fulmar2/rs109m: https://github.com/fulmar2/rs109m
 - alevikpes/ais-tx-rs109m-configurator: https://github.com/alevikpes/ais-tx-rs109m-configurator
 - ra1amx/109: https://github.com/ra1amx/109
+- MAIANA, open-source AIS transponder with Si446x radios: https://github.com/peterantypas/maiana
+- ST PM0075, STM32F10xxx flash programming manual (read-out protection): https://www.st.com/resource/en/programming_manual/cd00283419.pdf
 
 ## AIS technology
 

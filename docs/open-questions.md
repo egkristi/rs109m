@@ -33,8 +33,9 @@ Receiving AIS is legal and harmless. An RTL-SDR dongle with [AIS-catcher](https:
 
 | Question | How to check |
 |---|---|
-| Is the flash readable over SWD, or is read-out protection set? | Connect an ST-Link to the G/C/D/V pads and run OpenOCD with `target/stm32f1x.cfg`. Read the option bytes |
+| Is the flash readable over SWD, or is read-out protection set? | Connect an ST-Link to the G/C/D/V pads and run OpenOCD with `target/stm32f1x.cfg`. Read the option bytes only: removing the protection mass-erases the flash, firmware included (ST PM0075). The upstream author found it set on his unit ([speters/rs109m #12](https://github.com/speters/rs109m/issues/12)). Not checked on this repository's unit |
 | What is stored in the extended area (bytes 0x40–0xFE)? | `rs109m -E` on several units, compare the results |
+| Can the firmware be patched so it stops putting the battery reading into reference A? | Only if the flash is readable (question above). No firmware source or binary has been published by the maker or the known forks. See [Firmware options](ANALYSIS-20261213-143851.md#firmware-options-for-the-length) |
 | Can the buoy be reprogrammed for 160.900 MHz and 100 mW (AMRD Group B)? | Would need a firmware dump or new firmware. Even then the device would need conformity assessment before legal use |
 
 ## Configuration tool
