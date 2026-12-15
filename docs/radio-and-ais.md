@@ -64,7 +64,7 @@ Because it uses ship messages, the buoy appears on plotters and AIS apps as a ve
 | A vessel symbol at the buoy's position | The net position |
 | Vessel name | The configured name. Some brands rename themselves with the battery level, for example "…-NET-88%" |
 | Ship type | The configured value. Default is 0 (not available) |
-| Dimension to bow (Reference A) | On some units: battery voltage in 0.1 V. 7.4 V shows as 74 m |
+| Dimension to bow (Reference A) | On some units: battery voltage in 0.1 V. 7.4 V shows as 74 m. One RS-109M sent 100 on battery, possibly a percentage ([device note](ANALYSIS-20261213-143851.md#on-air-results)) |
 | Ship length (A + B) | Reference A plus B. With A carrying the voltage, a buoy looks 70–85 m long |
 | Serial number (Part B) | On some units: battery level in % |
 | Speed and course | From GNSS. Near zero for a moored net, but drifting gear shows a speed |
