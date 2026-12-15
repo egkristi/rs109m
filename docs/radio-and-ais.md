@@ -64,12 +64,27 @@ Because it uses ship messages, the buoy appears on plotters and AIS apps as a ve
 | A vessel symbol at the buoy's position | The net position |
 | Vessel name | The configured name. Some brands rename themselves with the battery level, for example "…-NET-88%" |
 | Ship type | The configured value. Default is 0 (not available) |
-| Dimension to bow (Reference A) | On some units: battery voltage in 0.1 V. 7.4 V shows as 74 m. One RS-109M sent 100 on battery, possibly a percentage ([device note](ANALYSIS-20261213-143851.md#on-air-results)) |
+| Dimension to bow (Reference A) | On some units: battery voltage in 0.1 V. 7.4 V shows as 74 m. One RS-109M sent 100 on battery, possibly a percentage (see [Observed on the air](#observed-on-the-air)) |
 | Ship length (A + B) | Reference A plus B. With A carrying the voltage, a buoy looks 70–85 m long |
 | Serial number (Part B) | On some units: battery level in % |
 | Speed and course | From GNSS. Near zero for a moored net, but drifting gear shows a speed |
 
 Regulators and navigators object exactly to this. The US NTIA noted that such devices appear as ships rather than as fishing equipment, which causes dangerous confusion. AIS tracking projects now filter them by heuristics: names ending in a battery percentage or a voltage, ship type 0, and identical 10 × 10 m dimensions. See [Sources](sources.md#how-net-buoys-appear-on-receivers).
+
+### Observed on the air
+
+One unit, configured as a pleasure craft (ship type 37) with a 6-character call sign, references B = 0 and C = D = 1, was received by the Norwegian Coastal Administration's shore network and shown on its public NAIS service (December 2026):
+
+| Shown on the receiver | Matches the configuration? |
+|---|---|
+| Name, ship type, call sign | Yes. The 6-character call sign shows without padding characters |
+| Width (C + D) = 2 m | Yes: C and D are transmitted as configured |
+| Length (A + B) = 100 m | No: B was 0, so the buoy transmitted A = 100, its own value, not the configured one. The same on the charger and on battery, and with unit model 0 and 1 |
+| Transponder class: Class B | The buoy identifies as a Class B station |
+| Navigational status: under way using engine | Fixed by the firmware, not configurable |
+| Draught: not available | Class B messages have no draught field |
+
+A = 100 on battery cannot be the pack voltage in 0.1 V: a full 2-cell pack is 8.4 V (84). A battery level in percent (100 = full, just after charging) fits better, but this is inferred. So on this firmware the length cannot be set or muted through the configuration: AIS reports "not available" only when A and B are both 0, and the firmware does not let A stay 0. See the [length fix](hardware.md#length-fix-disabling-the-battery-sense) for a hardware workaround.
 
 ### MMSI
 
