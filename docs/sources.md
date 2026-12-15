@@ -32,6 +32,8 @@ Retrieved December 2026 unless noted.
 ## Other analyses of the device
 
 - speters/rs109m (upstream of this fork): https://github.com/speters/rs109m
+  - Issue #4, battery shown as ship length, with the resistor fix: https://github.com/speters/rs109m/issues/4
+  - Issue #12, no configuration fix, flash read-out protected: https://github.com/speters/rs109m/issues/12
 - fulmar2/rs109m: https://github.com/fulmar2/rs109m
 - alevikpes/ais-tx-rs109m-configurator: https://github.com/alevikpes/ais-tx-rs109m-configurator
 - ra1amx/109: https://github.com/ra1amx/109

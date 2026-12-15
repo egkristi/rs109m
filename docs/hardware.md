@@ -71,7 +71,7 @@ flowchart LR
 | Battery | Two 18650 Li-ion cells in series, marked "ICR18650KD 2600mAh 3.7V" | Observed ([back of PCB](../images/pcb_back.jpg)) | The spec says 3000 mAh. Cells may differ between batches |
 | Charging and power | Two SOIC-8 ICs (one marked "HAM SEMI"), two SS24 Schottky diodes, a 10 µH shielded inductor (marked 100), shunt resistors marked R300 (0.30 Ω) and R250 (0.25 Ω) | Observed | Consistent with a switch-mode 2-cell charger and/or converter. Parts not identified |
 | Regulation | Small QFN with a shielded inductor; SOT-23 parts marked "432A" | Observed | Likely a switching regulator and TL432-type shunt references |
-| Battery sense | Resistor divider (43k/56k or 47k/56k) to PB1 (pin 19) | Observed (main README) | Source of the battery voltage the buoy transmits |
+| Battery sense | Resistor divider (43k/56k or 47k/56k) to PB1 (pin 19) | Observed (main README) | Source of the battery value the buoy transmits as reference A. See [Length fix](#length-fix-disabling-the-battery-sense) |
 | Debug port | Pads G, C, D, V (ground, SWCLK, SWDIO, VCC) | Observed (main README) | Not tested. See [Open questions](open-questions.md) |
 | Indicators | Status LED red/green, charge LED red/yellow | Documented (manual) | See [LEDs](#leds) |
 
@@ -165,6 +165,39 @@ From the manual:
 | Red | On | Transmitting AIS |
 | Green and red | On together for 2 s | Power-on initialisation |
 | Charge LED | Red / yellow | Charging / fully charged |
+
+## Length fix: disabling the battery sense
+
+Not done on this repository's buoy. Described here so it can be done later.
+
+**The problem.** The firmware writes a battery reading into reference A (dimension to bow) after power-up and transmits it. Receivers show the length as A + B, so the buoy appears 70–100 m long whatever is configured. On one unit, NAIS showed 100 m on the charger and on battery (see the [device note](ANALYSIS-20261213-143851.md#on-air-results)). No configuration setting changes this, and the firmware cannot be read out to patch it ([speters/rs109m #4, #12](sources.md#other-analyses-of-the-device)).
+
+**The mod** (reported by the upstream author and three owners in issue #4, not tested here). The battery reaches the MCU's ADC pin (PB1, pin 19) through a two-resistor divider: one resistor from the battery side to the pin, one from the pin to ground. Remove only the battery-side resistor. The remaining resistor then pulls the pin to 0 V, the firmware measures 0, and reference A becomes 0.
+
+1. Find the divider. Upstream issue #4 marks it on two board photos. Boards differ, so confirm on yours by measuring with the battery connected: the battery-side resistor has the pack voltage (about 7–8 V) on one end and a few volts on the other. The ground-side resistor runs from those few volts to ground.
+2. Disconnect the battery and remove the battery-side resistor with a fine soldering iron and magnification.
+3. Power up and read the config: reference A should stay 0.
+4. Write the length into reference B and the width into C and D, for example `rs109m -d /dev/ttyUSB0 -W -A 0 -B 6 -C 1 -D 1` for a 5.6 × 2.2 m boat (AIS carries whole metres).
+
+**Mistakes to avoid.**
+
+- Removing the ground-side resistor instead puts the full pack voltage (up to 8.4 V) on a 3.3 V ADC pin, which can destroy the MCU.
+- Removing both leaves the pin floating, so the reading, and the transmitted length, becomes random. One owner did this and had to solder one back.
+
+**Expected effects.**
+
+| Effect | Basis |
+|---|---|
+| Length shown as B alone (for example 6 m), width as C + D | Reported (issue #4) |
+| Receivers draw the antenna at the bow, since A = 0 | Inferred (AIS geometry) |
+| No battery information on receivers | Inferred |
+| The status LED probably always shows low battery (slow green flash) | Inferred: the firmware sees 0 V |
+| Any firmware action based on the voltage, such as a low-battery cut-off, no longer works, so the pack could run flat unnoticed. Keep it charged | Inferred, not known whether the firmware has one |
+| Reversible by soldering the resistor back | Inferred |
+
+A trimmer potentiometer in place of the divider could fake a fixed A, but the value drifts with temperature and supply, so the upstream author's simpler advice is to remove the one resistor.
+
+This fixes only the length. The buoy is still not type-approved and still reports a fixed navigational status (see [Regulatory status](regulatory.md)).
 
 ## Programming cable
 
