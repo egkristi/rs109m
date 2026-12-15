@@ -96,7 +96,7 @@ In this order, with RF shielding or a dummy load, and a fresh read-only backup f
 1. A dry run of the restore (`backups/restore_backup.py` without `--write`). Confirms the comparison on real hardware. **Passed** 13 December 2026: only reference A differed.
 2. One 64-byte write of the unchanged backup, then a read in the same session. Confirms that a write and a read-back work in one session, which item 2's verification needs. **Passed** 13 December 2026: the buoy confirmed the write, and the read-back matched except reference A. A pre-write dump was saved first.
 3. Power-cycle and read again. Confirms the write persists. **Passed** 13 December 2026: after switching off and on, only reference A differed.
-4. With an AIS receiver: what is transmitted for a short (padded) call sign, and as reference A.
+4. With an AIS receiver: what is transmitted for a short (padded) call sign, and as reference A. **Partly done** 15 December 2026 via the Norwegian shore network: the 6-character call sign shows correctly, and reference A is transmitted as the buoy's own value (100), not the configured one. The raw padding character still needs a decoded Message 24B.
 
 Each write needs the owner's explicit go-ahead at the time (AGENTS.md, Hardware safety).
 

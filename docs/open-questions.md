@@ -13,7 +13,7 @@ Receiving AIS is legal and harmless. An RTL-SDR dongle with [AIS-catcher](https:
 | Does it alternate between AIS 1 and AIS 2? | AIS stations alternate. A buoy that uses one channel only loads it more | Capture both channels and compare timestamps |
 | How often is Message 24 sent compared to Message 18? | Affects channel load and battery life | Count messages over an hour |
 | Does it listen before transmitting? | Without carrier sense, it collides with ships at random | Watch the supply current for an RX phase before each burst, or sniff the SPI bus to the Si4463 |
-| Which battery encoding does this unit use (Reference A, serial number or name)? | Variants differ | Decode Message 24B and compare with a voltmeter reading |
+| Which battery encoding does this unit use (Reference A, serial number or name)? | Variants differ | Partly answered: one unit transmits Reference A = 100 on battery and on the charger, so it is not the pack voltage in 0.1 V; possibly a percentage. See the [device note](ANALYSIS-20261213-143851.md#on-air-results). Log Message 24B over a long run on battery |
 | Real output power and spectrum | The spec says 5 W. Harmonics and the frequency error matter for interference | Dummy load with attenuator, power meter or spectrum analyser |
 
 ## Hardware
@@ -43,7 +43,7 @@ The open items from the [audit of 13 December 2026](audit-2026-12-13.md#open-ite
 
 | Question | How to check |
 |---|---|
-| What does the buoy transmit for a call sign shorter than 7 characters? (O3) | Program a short call sign and decode Message 24B with a receiver, RF contained |
+| What does the buoy transmit for a call sign shorter than 7 characters? (O3) | Partly answered: a 6-character call sign (LE7902) showed correctly on the Norwegian shore network, 13 December 2026. The raw padding character (space or `@`) needs a decoded Message 24B |
 | Is the interval in `logs/rs013.txt` 7 or 10 minutes? (O3, O6) | Program byte 0 = `0x14`, time the transmissions |
 | Do `-E` reads and writes work as expected? (O3) | Read with `-E`, write the same block back, read again and compare |
 | Does the device accept a read right after a write in the same session? (O4) | **Yes**, on one unit (13 December 2026): a 64-byte write followed by a read in the same session returned the written bytes, and they survived a power cycle (charger connected throughout). See the [device note](ANALYSIS-20261213-143851.md#hardware-write-tests). Extended (`-E`) writes are still untested |

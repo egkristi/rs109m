@@ -78,7 +78,7 @@ Some units overwrite configured values with battery data:
 - **Reference A**: battery voltage in 0.1 V units (for example 74 = 7.4 V).
 - **Serial number**: battery level in % on other variants.
 
-On these units the transmitted value is presumably the battery data, whatever is configured. Which variant a buoy is can only be seen by receiving its messages.
+On these units the transmitted value is presumably the battery data, whatever is configured. Which variant a buoy is can only be seen by receiving its messages. One RS-109M overwrote Reference A with 100 and transmitted it, on the charger and on battery, with unit model 0 and 1 (observed; see the [device note](ANALYSIS-20261213-143851.md#on-air-results)).
 
 ### Extended area
 
